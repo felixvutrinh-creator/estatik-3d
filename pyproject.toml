@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "estatik"
+version = "0.2.0"
+description = "3D-Elektrostatik-Simulator (Lernprojekt)"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pyvista", "matplotlib"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["estatik"]

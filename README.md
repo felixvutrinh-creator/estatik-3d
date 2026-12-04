@@ -9,6 +9,7 @@ U vorgeben → φ → E = −∇φ → D = εE → Q als Fluss durch eine Hüllf
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -e .
 .venv/bin/pytest
 ```
 
