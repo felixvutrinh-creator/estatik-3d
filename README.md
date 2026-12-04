@@ -13,6 +13,13 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
+Falls `ModuleNotFoundError: No module named 'estatik'` erscheint: macOS markiert Dateien in
+`.venv` manchmal als versteckt, und Python ≥ 3.13 ignoriert versteckte `.pth`-Dateien. Abhilfe:
+
+```bash
+chflags nohidden .venv/lib/python3.*/site-packages/*.pth
+```
+
 ## Schritt 1: Gitter und Löser
 
 - `estatik/grid.py`: `Grid3D(n=50, length=1.0)`, würfelförmiges Knotengitter, Abstand h = L/(n−1) in m.
