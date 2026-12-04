@@ -35,4 +35,6 @@ Die Pipeline Q -> D -> E -> U -> C.
 - Nach jedem abgeschlossenen Schritt: Tests ausführen, README ergänzen, Commit.
 
 ## Stand
-Noch nicht begonnen. Diesen Abschnitt nach jedem Schritt aktualisieren.
+Diesen Abschnitt nach jedem Schritt aktualisieren.
+- Schritt 1 erledigt: Grid3D, solve_potential (FV, harmonisches eps-Mittel, Rot-Schwarz-SOR), 6 Tests grün, Demo in examples/.
+- Nächster Schritt: 2, Kugelkondensator. Zuerst rechnet der User die Pipeline analytisch.
