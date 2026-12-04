@@ -32,3 +32,34 @@ python3 -m venv .venv
 - Demo: `.venv/bin/python examples/step1_solver_demo.py` zeigt eine Kugelelektrode in einem
   geerdeten Würfel mit halbseitigem Dielektrikum, Äquipotentialflächen und Konvergenzverlauf.
   Auf 50³ braucht der Löser etwa 120 Iterationen bzw. 0,4 s.
+
+## Schritt 2: Kugelkondensator
+
+Innere Kugel (r_i, Potential U) in geerdeter Kugelschale (r_a), dazwischen eps_r.
+
+**Analytisch** (`estatik/spherical.py`, `SphericalCapacitor`):
+
+| Stufe | Ergebnis |
+|---|---|
+| Q → D | D = Q / (4πr²), unabhängig vom Material |
+| D → E | E = Q / (4π ε₀ε_r r²) |
+| E → U | U = Q/(4π ε₀ε_r) · (r_a − r_i)/(r_a r_i) |
+| U → C | C = 4π ε₀ε_r · r_a r_i / (r_a − r_i), für r_a → ∞: C = 4π ε₀ε_r r_i |
+
+**Numerisch** (`SphericalCapacitor.simulate(n)`): U vorgeben → φ (Löser) → E = −∇φ → D = εE →
+Q als Fluss von D durch eine Hüllkugel (`estatik/fields.py`, `region_flux`) → C = Q/U.
+Der Fluss wird auf denselben Zellflächen berechnet, auf denen der Löser bilanziert. Deshalb ist
+Q unabhängig vom Radius der Hüllkugel, das ist der Satz von Gauß auch im Diskreten.
+Mit ε₀ statt ε ergibt derselbe Fluss die Gesamtladung, die E „sieht“: Q/ε_r.
+Die Differenz ist die gebundene Polarisationsladung.
+
+**Abweichung:** Auf 50³ liegt C numerisch etwa 5,6 % unter dem analytischen Wert. Die Kugeln
+bestehen aus Würfel-Treppenstufen. Die innere wirkt etwas kleiner, die äußere etwas größer, und
+der größere effektive Abstand senkt C. Mit feinerem Gitter sinkt die Abweichung
+(30³: −11 %, 50³: −5,6 %, 100³: −3,8 %). Das Abbruchkriterium des Lösers spielt keine Rolle.
+
+**Visualisierung:**
+- `examples/step2_sphere_3d.py` zeigt eine Ansicht pro Stufe: φ, E, D gegen ε₀E (die Differenz
+  ist P), freie Ladung div D, gebundene Ladung −div P und die Hüllkugel mit D·n.
+- `examples/step2_capacitance.py`: Was ist Kapazität? Q(U)-Geraden (C als Steigung),
+  C über r_a/r_i mit Grenzfall, D und E radial für ε_r = 1 und 3, Konvergenz, Merksätze.

@@ -38,4 +38,5 @@ Die Pipeline Q -> D -> E -> U -> C.
 ## Stand
 Diesen Abschnitt nach jedem Schritt aktualisieren.
 - Schritt 1 erledigt: Grid3D, solve_potential (FV, harmonisches eps-Mittel, Rot-Schwarz-SOR), 6 Tests grün, Demo in examples/.
-- Nächster Schritt: 2, Kugelkondensator. Zuerst rechnet der User die Pipeline analytisch.
+- Schritt 2 erledigt: Kugelkondensator analytisch (User hat Pipeline gerechnet, Schwächen: Linien- vs. Hüllintegral, Vorzeichen beim Einsetzen der Grenzen, C hängt nicht von Q/U ab, Grenzwert r_a -> unendlich) und numerisch (Gauß-Kugel, C -5,6 % auf 50^3 wegen Treppenstufen). Visualisierungen in examples/step2_*.py.
+- Nächster Schritt: 3, Plattenkondensator mit Randfeldern. Zuerst rechnet der User analytisch.
