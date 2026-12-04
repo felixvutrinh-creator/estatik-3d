@@ -13,12 +13,7 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-Falls `ModuleNotFoundError: No module named 'estatik'` erscheint: macOS markiert Dateien in
-`.venv` manchmal als versteckt, und Python ≥ 3.13 ignoriert versteckte `.pth`-Dateien. Abhilfe:
-
-```bash
-chflags nohidden .venv/lib/python3.*/site-packages/*.pth
-```
+Die Beispielskripte in `examples/` finden das Paket auch ohne Installation.
 
 ## Schritt 1: Gitter und Löser
 

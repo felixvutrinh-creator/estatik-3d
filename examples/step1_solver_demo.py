@@ -6,6 +6,12 @@ Zeigt einen Schnitt des Potentials, Äquipotentialflächen und den Konvergenzver
 Aufruf:  .venv/bin/python examples/step1_solver_demo.py
 """
 
+import sys
+from pathlib import Path
+
+# Projektordner zum Suchpfad, damit 'estatik' auch ohne Installation gefunden wird
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import numpy as np
 import pyvista as pv
 

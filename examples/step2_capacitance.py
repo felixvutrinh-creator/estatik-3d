@@ -10,6 +10,12 @@ Linien: analytisch. Punkte: numerische Gegenrichtung (U -> phi -> E -> D -> Q ->
 Aufruf:  .venv/bin/python examples/step2_capacitance.py
 """
 
+import sys
+from pathlib import Path
+
+# Projektordner zum Suchpfad, damit 'estatik' auch ohne Installation gefunden wird
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import matplotlib.pyplot as plt
 import numpy as np
 
