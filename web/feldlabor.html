@@ -77,8 +77,38 @@ label.tg input{width:18px;height:18px;accent-color:#9fd0ff}
 #cbar .bar{height:10px;border-radius:5px;margin:6px 0 3px}
 #cbar .ends{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:6px;margin:4px 0 10px}
-.tabs button{flex:1}
+.tabs button{flex:1;padding:9px 4px}
 body.wideF #panel{width:400px}
+body.wideM #panel{width:470px}
+#mapSvg{display:block;width:100%;height:auto;margin:2px 0 4px;user-select:none;-webkit-user-select:none}
+#mapSvg .n,#mapSvg .e{cursor:pointer;transition:opacity .2s}
+#mapSvg .n rect{fill:color-mix(in srgb,var(--c) 13%,#0d111b);stroke:color-mix(in srgb,var(--c) 70%,transparent);stroke-width:1.3}
+#mapSvg .n.big rect{stroke-width:2;fill:color-mix(in srgb,var(--c) 20%,#0d111b)}
+#mapSvg .n .sy{fill:var(--ink);font:italic 600 19px 'KaTeX_Math','Times New Roman',serif;text-anchor:middle}
+#mapSvg .n.big .sy{font-size:22px}
+#mapSvg .n .nm{fill:var(--mute);font:500 9.5px Inter,sans-serif;text-anchor:middle}
+#mapSvg .e path{fill:none;stroke:rgba(217,236,255,.42);stroke-width:1.4}
+#mapSvg .e.main path{stroke:rgba(217,236,255,.8);stroke-width:2.6}
+#mapSvg .e.dash path{stroke-dasharray:4 4}
+#mapSvg .e .lb rect{fill:#0d111b;stroke:rgba(217,236,255,.16)}
+#mapSvg .e .lb text{fill:#c9d6ea;font:500 11px Inter,sans-serif;text-anchor:middle}
+#mapSvg .e.main .lb text{fill:var(--ink);font-weight:600}
+#mapSvg .e path.hit{stroke:transparent!important;stroke-width:14!important;stroke-dasharray:none!important;fill:none}
+#mapSvg.sel .n:not(.hi),#mapSvg.sel .e:not(.hi){opacity:.18}
+#mapSvg .n.hi rect{stroke:var(--c);stroke-width:2.4}
+#mapSvg .e.hi path{stroke:var(--gold)}
+#mapSvg .e.hi .lb rect{stroke:var(--gold)}
+#mapSvg .n:focus-visible,#mapSvg .e:focus-visible{outline:none}
+#mapSvg .n:focus-visible rect{stroke:#fff;stroke-width:2.4}
+#mapInfo h3{font-size:15px;margin:0 0 2px}
+#mapInfo .u{color:var(--mute);font-size:13px;margin:0 0 6px}
+#mapInfo p{margin:4px 0 8px;font-size:13.5px}
+#mapInfo .lst{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px}
+#mapInfo .mr{display:block;width:100%;text-align:left;margin:0 0 5px;padding:7px 10px;min-height:0;font-size:13px;overflow-x:auto}
+#mapInfo .mr small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+#mapInfo .big{margin:8px 0;font-size:17px;overflow-x:auto;overflow-y:hidden}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:0 0 6px}
+.mleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #paneF h3{font-size:14px;margin:14px 0 6px}
 .fx{padding:8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .fx .t{font-size:13px;color:var(--mute);margin-bottom:2px}
@@ -109,7 +139,7 @@ body.wideF #panel{width:400px}
 #aT{display:none}
 #anim.say #aT{display:block;flex:1 1 100%;text-align:center}
 .chx{padding-left:10px}
-body.wideF #panel{width:auto}
+body.wideF #panel,body.wideM #panel{width:auto}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #legend{display:none}
 #tr{top:12px;right:12px}
@@ -131,13 +161,14 @@ h1{font-size:22px}}
 <div class="sep"></div>
 <button data-tab="kap" title="Kapitel" aria-label="Kapitel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg></button>
 <button data-tab="lab" title="Labor" aria-label="Labor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5"/><path d="M10.5 3.5v5.5l-5.2 9.1A1.6 1.6 0 0 0 6.7 20.5h10.6a1.6 1.6 0 0 0 1.4-2.4l-5.2-9.1V3.5"/><path d="M7.6 14.5h8.8"/></svg></button>
+<button data-tab="map" title="Karte der Größen" aria-label="Karte der Größen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M11 7l-5 9M13 7l5 9M7.2 18h9.6"/></svg></button>
 <button data-tab="f" title="Formeln" aria-label="Formeln"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5H7l5.5 7L7 19h10"/></svg></button>
 </nav>
 <aside id="panel">
 <button id="close" aria-label="Menü einklappen" title="Menü einklappen (H)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
 <h1>Feldlabor</h1>
 <p class="lead">Wähle ein Kapitel oder baue im Labor selbst. Feld, Potential und Messwerte rechnen live mit.</p>
-<div class="tabs" role="tablist"><button id="tK" class="on" role="tab">Kapitel</button><button id="tLab" role="tab">Labor</button><button id="tF" role="tab">Formeln</button></div>
+<div class="tabs" role="tablist"><button id="tK" class="on" role="tab">Kapitel</button><button id="tLab" role="tab">Labor</button><button id="tF" role="tab">Formeln</button><button id="tM" role="tab" title="Zusammenhänge der Größen">Karte</button></div>
 <div id="paneK">
 <p class="note" style="margin-top:0">Kapitel antippen: Die Szene lädt, darunter steht, worauf du achten sollst.</p>
 <div id="kList"></div>
@@ -259,6 +290,12 @@ h1{font-size:22px}}
 <h3 id="fHead">Rechnung am Punkt P</h3>
 <p id="pinInfo">Fahre mit der Maus über die Ebene. Klick auf die Ebene hält den Punkt fest.</p>
 <div id="fLive"></div>
+</div>
+<div id="paneM" hidden>
+<p class="note" style="margin-top:0">Wie die Größen zusammenhängen. Tippe eine Größe oder einen Pfeil an.</p>
+<div class="mleg"><span><i style="background:var(--plus)"></i>Ladung</span><span><i style="background:#8fbcff"></i>Feld</span><span><i style="background:#b9a4ff"></i>Material</span><span><i style="background:var(--gold)"></i>Potential</span><span><i style="background:var(--force)"></i>Ergebnis</span></div>
+<svg id="mapSvg" viewBox="0 0 450 652" role="group" aria-label="Karte der Größen"></svg>
+<section class="card" id="mapInfo"></section>
 </div>
 </aside>
 <div id="tr"><div id="cbar"><span id="cbT"></span><div class="bar" id="cbB"></div><div class="ends"><span id="cb0"></span><span id="cb1"></span></div></div>
@@ -1292,10 +1329,119 @@ let fDirty = false;
 let curTab = 'kap';
 function showTab(name) {
   fTab = name === 'f'; curTab = name;
-  for (const [b, p, n] of [['tK', 'paneK', 'kap'], ['tLab', 'paneLab', 'lab'], ['tF', 'paneF', 'f']]) { $(b).classList.toggle('on', name === n); $(b).setAttribute('aria-selected', name === n); $(p).hidden = name !== n; }
-  document.body.classList.toggle('wideF', name !== 'lab'); fMark.visible = fTab && !!fP; fDirty = true;
+  for (const [b, p, n] of [['tK', 'paneK', 'kap'], ['tLab', 'paneLab', 'lab'], ['tF', 'paneF', 'f'], ['tM', 'paneM', 'map']]) { $(b).classList.toggle('on', name === n); $(b).setAttribute('aria-selected', name === n); $(p).hidden = name !== n; }
+  document.body.classList.toggle('wideF', name === 'kap' || name === 'f'); document.body.classList.toggle('wideM', name === 'map'); if (name === 'map') mapInit(); fMark.visible = fTab && !!fP; fDirty = true;
 }
-$('tK').onclick = () => showTab('kap'); $('tLab').onclick = () => showTab('lab'); $('tF').onclick = () => showTab('f');
+$('tK').onclick = () => showTab('kap'); $('tLab').onclick = () => showTab('lab'); $('tF').onclick = () => showTab('f'); $('tM').onclick = () => showTab('map');
+
+// ---------- Karte der Größen ----------
+// Knoten: Lage im SVG (viewBox 450 × 652), Gruppe für die Farbe, Einheit und Bedeutung
+const MC = { q: 'var(--plus)', f: '#8fbcff', m: '#b9a4ff', p: 'var(--gold)', r: 'var(--force)' };
+const MN = {
+  rho: { x: 110, y: 36, g: 'q', s: 'ρ', n: 'Raumladung', t: 'Raumladungsdichte ρ', u: 'C/m³', d: 'Ladung pro Volumen, z. B. eine geladene Wolke oder Kugel.' },
+  sig: { x: 330, y: 36, g: 'q', s: 'σ', n: 'Flächenladung', t: 'Flächenladungsdichte σ', u: 'C/m²', d: 'Ladung pro Fläche, z. B. auf einer Kondensatorplatte. An einer Leiteroberfläche gilt D<sub>n</sub> = σ: Die Feldlinien beginnen oder enden auf ihr.' },
+  Q: { x: 220, y: 120, g: 'q', s: 'Q', n: 'Ladung', t: 'Ladung Q', u: 'C = A·s', d: 'Quelle des Feldes. Ladung ist gequantelt (Vielfache von e = 1,602·10⁻¹⁹ C) und bleibt erhalten.', big: 1 },
+  D: { x: 220, y: 235, g: 'f', s: 'D', n: 'Flussdichte', t: 'Elektrische Flussdichte D', u: 'C/m² = A·s/m²', d: 'Beschreibt das Feld, wie es von den freien Ladungen erzeugt wird. Das Material geht nicht ein: Bei gleicher Ladung ist D in Luft und im Dielektrikum gleich. An Grenzflächen ohne freie Ladung ist die Normalkomponente D<sub>n</sub> stetig.', big: 1 },
+  P: { x: 75, y: 292, g: 'f', s: 'P', n: 'Polarisation', t: 'Polarisation P', u: 'C/m²', d: 'Ausgerichtete Dipole im Dielektrikum. Ihre gebundenen Ladungen an der Oberfläche wirken der freien Ladung entgegen und schwächen E im Material.' },
+  eps: { x: 365, y: 292, g: 'm', s: 'ε', n: 'Permittivität', t: 'Permittivität ε = ε₀ε<sub>r</sub>', u: 'F/m = A·s/(V·m)', d: 'Materialgröße: wie stark sich ein Stoff polarisieren lässt. ε₀ = 8,854·10⁻¹² F/m, ε<sub>r</sub> ≥ 1 (Luft ≈ 1). Größeres ε heißt kleineres E bei gleichem D.' },
+  E: { x: 220, y: 350, g: 'f', s: 'E', n: 'Feldstärke', t: 'Elektrische Feldstärke E', u: 'V/m = N/C', d: 'Kraft pro Probeladung. Zeigt von + nach −, senkrecht auf Äquipotentialflächen. An Grenzflächen ist die Tangentialkomponente E<sub>t</sub> stetig.', big: 1 },
+  F: { x: 75, y: 405, g: 'r', s: 'F', n: 'Kraft', t: 'Kraft F', u: 'N', d: 'Kraft auf eine Ladung q im Feld. Zwischen zwei Punktladungen ist das das Coulombgesetz.' },
+  phi: { x: 365, y: 425, g: 'p', s: 'φ', n: 'Potential', t: 'Potential φ', u: 'V', d: 'Potentielle Energie pro Ladung, gemessen gegen einen Bezugspunkt (meist unendlich oder Masse, dort φ = 0). Punkte mit gleichem φ bilden Äquipotentialflächen.' },
+  U: { x: 220, y: 490, g: 'p', s: 'U', n: 'Spannung', t: 'Spannung U', u: 'V = J/C', d: 'Potentialdifferenz zwischen zwei Punkten. Wegunabhängig: Jeder Weg von A nach B liefert dieselbe Spannung.', big: 1 },
+  w: { x: 56, y: 515, g: 'r', s: 'w', n: 'Energiedichte', t: 'Energiedichte w', u: 'J/m³', d: 'Im Feld gespeicherte Energie pro Volumen. Die Energie sitzt im Feld, nicht in den Ladungen.' },
+  C: { x: 220, y: 610, g: 'r', s: 'C', n: 'Kapazität', t: 'Kapazität C', u: 'F = A·s/V', d: 'Wie viel Ladung pro Volt gespeichert wird. Hängt nur von Geometrie und ε ab, nicht von Q oder U.', big: 1 },
+  W: { x: 56, y: 610, g: 'r', s: 'W', n: 'Energie', t: 'Energie W', u: 'J = W·s', d: 'Gesamte im Feld gespeicherte Energie, z. B. im Kondensator.' },
+};
+// Pfeile: von → nach, Kurztext auf der Karte, Formel in TeX, Erklärung; main = Hauptweg, via = Knoten, der mitwirkt
+const ME = [
+  { id: 'rhoQ', a: 'rho', b: 'Q', l: 'Q = ∫ρ dV', f: 'Q = \\int_V \\rho\\,dV', d: 'Die Ladungsdichte über das Volumen aufsummieren. Bei konstantem ρ einfach Q = ρ·V.' },
+  { id: 'sigQ', a: 'sig', b: 'Q', l: 'Q = ∫σ dA', f: 'Q = \\int_A \\sigma\\,dA', d: 'Die Flächenladungsdichte über die Fläche aufsummieren. Platte mit konstantem σ: Q = σ·A.' },
+  { id: 'QD', a: 'Q', b: 'D', l: '∮D·dA = Q', f: '\\oint_A \\vec D\\cdot d\\vec A = Q_\\text{frei}', main: 1, d: 'Satz von Gauß: Der Fluss von D durch eine geschlossene Hülle ist gleich der eingeschlossenen freien Ladung. Bei Symmetrie ist D auf der Hülle konstant, dann D = Q / A<sub>Hülle</sub>.', ex: 'D = \\dfrac{Q}{4\\pi r^2}\\ \\text{(Kugel)},\\quad D = \\dfrac{Q}{2\\pi r l}\\ \\text{(Zylinder)},\\quad D = \\dfrac{Q}{A} = \\sigma\\ \\text{(Platte)}' },
+  { id: 'DE', a: 'D', b: 'E', l: 'E = D/ε', f: '\\vec E = \\dfrac{\\vec D}{\\varepsilon} = \\dfrac{\\vec D}{\\varepsilon_0\\varepsilon_r}', main: 1, via: 'eps', d: 'Erst hier kommt das Material ins Spiel. Bei Schichten in Reihe ist D in allen Schichten gleich, E aber im Material mit kleinem ε größer.' },
+  { id: 'EP', a: 'E', b: 'P', l: 'P = ε₀(εᵣ−1)E', f: '\\vec P = \\varepsilon_0(\\varepsilon_r - 1)\\,\\vec E = \\varepsilon_0\\chi_e\\vec E', via: 'eps', d: 'Das Feld richtet die Dipole im Material aus. Im Vakuum (ε<sub>r</sub> = 1) ist P = 0.' },
+  { id: 'PD', a: 'P', b: 'D', l: 'D = ε₀E + P', f: '\\vec D = \\varepsilon_0\\vec E + \\vec P', d: 'D zerlegt in den Anteil, den es auch im Vakuum gäbe, und den Anteil der Polarisation. Zusammen mit P = ε₀(ε<sub>r</sub>−1)E folgt D = ε₀ε<sub>r</sub>E.' },
+  { id: 'phiE', a: 'phi', b: 'E', l: 'E = −grad φ', f: '\\vec E = -\\operatorname{grad}\\varphi = -\\nabla\\varphi', d: 'E zeigt in Richtung des stärksten Potentialabfalls und steht senkrecht auf den Äquipotentialflächen. Umgekehrt: φ aus E durch Integration bis zum Bezugspunkt.', ex: '\\varphi(P) = \\int_P^{\\infty} \\vec E\\cdot d\\vec s' },
+  { id: 'EU', a: 'E', b: 'U', l: 'U = ∫E·ds', f: 'U_{AB} = \\int_A^B \\vec E\\cdot d\\vec s', main: 1, d: 'Linienintegral entlang eines beliebigen Weges von A nach B. Im homogenen Feld (Platte): U = E·d.' },
+  { id: 'phiU', a: 'phi', b: 'U', l: 'U = φ(A) − φ(B)', f: 'U_{AB} = \\varphi_A - \\varphi_B', d: 'Spannung ist Potentialdifferenz. Der Bezugspunkt fällt dabei heraus.' },
+  { id: 'UC', a: 'U', b: 'C', l: 'C = Q/U', f: 'C = \\dfrac{Q}{U}', main: 1, d: 'Q und U sind proportional, der Faktor C hängt nur von Geometrie und ε ab. Rechenweg: Q annehmen → D → E → U, dann kürzt sich Q heraus.', ex: 'C = \\dfrac{\\varepsilon A}{d}\\ \\text{(Platte)},\\quad C = \\dfrac{4\\pi\\varepsilon\\, r_i r_a}{r_a - r_i}\\ \\text{(Kugel)},\\quad C = \\dfrac{2\\pi\\varepsilon l}{\\ln(r_a/r_i)}\\ \\text{(Zylinder)}' },
+  { id: 'QC', a: 'Q', b: 'C', l: '', f: 'C = \\dfrac{Q}{U}', main: 1, d: 'Q geht direkt in C = Q/U ein (Linie rechts außen).' },
+  { id: 'EF', a: 'E', b: 'F', l: 'F = qE', f: '\\vec F = q\\,\\vec E', d: 'Kraft auf eine Ladung q im Feld E. Für zwei Punktladungen folgt das Coulombgesetz.', ex: 'F = \\dfrac{Q_1 Q_2}{4\\pi\\varepsilon r^2}' },
+  { id: 'Ew', a: 'E', b: 'w', l: 'w = ½E·D', f: 'w = \\tfrac12\\,\\vec E\\cdot\\vec D = \\tfrac12\\,\\varepsilon E^2', via: 'eps', d: 'Energiedichte des Feldes. Im Labor kann die Ebene w anzeigen.' },
+  { id: 'wW', a: 'w', b: 'W', l: 'W = ∫w dV', f: 'W = \\int_V w\\,dV', d: 'Energiedichte über das ganze Feldvolumen aufsummieren. Für den Plattenkondensator: w·A·d = ½CU².' },
+  { id: 'CW', a: 'C', b: 'W', l: 'W = ½CU²', f: 'W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\dfrac{Q^2}{2C}', d: 'Energie im Kondensator. Mit fester Spannung nimmt man ½CU², mit fester Ladung (Quelle abgeklemmt) Q²/2C.' },
+];
+const mSize = k => MN[k].big ? [48, 24] : [41, 21];
+// Punkt auf dem Rand des Kastens von Knoten k in Richtung (dx, dy)
+function mEdgePt(k, dx, dy, gap) {
+  const [hw, hh] = mSize(k), n = MN[k], L = Math.hypot(dx, dy), t = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)) + gap / L * 1;
+  return [n.x + dx * Math.min(t, 1e9), n.y + dy * Math.min(t, 1e9)];
+}
+function mLabel(x, y, txt, anchor) {
+  const w = txt.length * 6.1 + 14, x0 = anchor === 'start' ? x : x - w / 2;
+  return `<g class="lb"><rect x="${x0}" y="${y - 10}" width="${w}" height="20" rx="10"/><text x="${x0 + w / 2}" y="${y + 4}">${txt}</text></g>`;
+}
+let mapDone = false, mapSel = null;
+function mapInit() {
+  if (mapDone) return; mapDone = true;
+  let svg = '<defs>' + ['a', 'h'].map(k => `<marker id="mk${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="${k === 'h' ? '#ffd166' : 'rgba(217,236,255,.85)'}"/></marker>`).join('') + '</defs>';
+  for (const e of ME) {
+    const A = MN[e.a], B = MN[e.b], cls = 'e' + (e.main ? ' main' : '') + (e.id === 'PD' || e.id === 'QC' ? ' dash' : '');
+    let d, lab = '';
+    if (e.id === 'QC') {  // Schiene rechts außen
+      d = `M${A.x + 48} ${A.y} H410 Q428 ${A.y} 428 ${A.y + 18} V${B.y - 18} Q428 ${B.y} 410 ${B.y} H${B.x + 56}`;
+    } else {
+      const dx = B.x - A.x, dy = B.y - A.y, [x1, y1] = mEdgePt(e.a, dx, dy, 3), [x2, y2] = mEdgePt(e.b, -dx, -dy, 5);
+      d = `M${x1} ${y1} L${x2} ${y2}`;
+      const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+      if (e.main) lab = mLabel(A.x + 10, my, e.l, 'start');
+      else if (e.id === 'wW') lab = mLabel(A.x + 10, my, e.l, 'start');
+      else if (e.id === 'CW') lab = mLabel((A.x - 48 + B.x + 41) / 2, my, e.l);
+      else lab = mLabel(mx, my, e.l);
+    }
+    let extra = '';
+    if (e.id === 'DE') extra = `<path d="M${MN.eps.x - 41} ${MN.eps.y} H${A.x + 10 + e.l.length * 6.1 + 18}" style="stroke-dasharray:3 4;stroke-width:1.2"/>`;
+    svg += `<g class="${cls}" data-e="${e.id}" tabindex="0" role="button" aria-label="${MN[e.a].n} zu ${MN[e.b].n}${e.l ? ': ' + e.l : ''}"><path class="hit" d="${d}"/><path d="${d}" marker-end="url(#mka)"/>${extra}${lab}</g>`;
+  }
+  for (const [k, n] of Object.entries(MN)) {
+    const [hw, hh] = mSize(k);
+    svg += `<g class="n${n.big ? ' big' : ''}" data-n="${k}" style="--c:${MC[n.g]}" tabindex="0" role="button" aria-label="${n.n}"><rect x="${n.x - hw}" y="${n.y - hh}" width="${2 * hw}" height="${2 * hh}" rx="12"/><text class="sy" x="${n.x}" y="${n.y + (n.big ? 3 : 2)}">${n.s}</text><text class="nm" x="${n.x}" y="${n.y + hh - 5}">${n.n}</text></g>`;
+  }
+  const el = $('mapSvg'); el.innerHTML = svg;
+  const pick = t => { const g = t.closest('[data-n],[data-e]'); if (!g) { mapShow(null); return; } mapShow(g.dataset.n ? { n: g.dataset.n } : { e: g.dataset.e }); };
+  el.onclick = ev => { pick(ev.target); if (mapSel) $('mapInfo').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); pick(ev.target); } };
+  $('mapInfo').onclick = ev => { const b = ev.target.closest('[data-go]'); if (!b) return; const [t, k] = b.dataset.go.split(':'); mapShow(t === 'n' ? { n: k } : { e: k }); };
+  mapShow(null);
+}
+const eTouch = (e, k) => e.a === k || e.b === k || e.via === k;
+function mapShow(sel) {
+  mapSel = sel; const el = $('mapSvg'), info = $('mapInfo');
+  el.classList.toggle('sel', !!sel);
+  el.querySelectorAll('.n').forEach(g => {
+    const k = g.dataset.n;
+    g.classList.toggle('hi', !!sel && (sel.n ? sel.n === k || ME.some(e => eTouch(e, sel.n) && eTouch(e, k)) : (e => e.a === k || e.b === k || e.via === k)(ME.find(x => x.id === sel.e))));
+  });
+  el.querySelectorAll('.e').forEach(g => {
+    const e = ME.find(x => x.id === g.dataset.e), on = !!sel && (sel.n ? eTouch(e, sel.n) : sel.e === e.id);
+    g.classList.toggle('hi', on); g.querySelector('path:not(.hit)').setAttribute('marker-end', on ? 'url(#mkh)' : 'url(#mka)');
+  });
+  const row = e => `<button class="mr" data-go="e:${e.id}"><small>${MN[e.a].n} → ${MN[e.b].n}</small><span data-tex="${e.f.replace(/"/g, '&quot;')}"></span></button>`;
+  if (!sel) {
+    info.innerHTML = '<h3>Der Hauptweg</h3><p>Die dicke Linie ist der Rechenweg für Kondensatoren: <b>Q → D → E → U → C</b>. Ladung annehmen, mit Gauß D bestimmen, durch ε teilen, E zu U integrieren, C = Q/U. Q kürzt sich am Ende heraus.</p><p class="note">Numerisch (im Python-Teil) läuft es rückwärts: U vorgeben → φ → E = −grad φ → D = εE → Q als Fluss durch eine Hülle → C = Q/U.</p><p class="note">Gestrichelt: Zerlegung D = ε₀E + P und der Einfluss des Materials ε auf E = D/ε.</p>';
+  } else if (sel.n) {
+    const n = MN[sel.n], ins = ME.filter(e => e.b === sel.n), outs = ME.filter(e => e.a === sel.n), vias = ME.filter(e => e.via === sel.n);
+    info.innerHTML = `<h3>${n.t}</h3><div class="u">Einheit: ${n.u}</div><p>${n.d}</p>`
+      + (ins.length ? '<div class="lst">Kommt aus</div>' + ins.map(row).join('') : '')
+      + (outs.length ? '<div class="lst">Führt zu</div>' + outs.map(row).join('') : '')
+      + (vias.length ? '<div class="lst">Wirkt mit in</div>' + vias.map(row).join('') : '');
+  } else {
+    const e = ME.find(x => x.id === sel.e), A = MN[e.a], B = MN[e.b];
+    info.innerHTML = `<h3>${A.n} → ${B.n}</h3><div class="big" data-tex="${e.f.replace(/"/g, '&quot;')}"></div><p>${e.d}</p>`
+      + (e.ex ? `<div class="big" style="font-size:14px" data-tex="${e.ex.replace(/"/g, '&quot;')}"></div>` : '')
+      + `<div class="row"><button data-go="n:${e.a}">${A.s} · ${A.n}</button><button data-go="n:${e.b}">${B.s} · ${B.n}</button>${e.via ? `<button data-go="n:${e.via}">${MN[e.via].s} · ${MN[e.via].n}</button>` : ''}</div>`;
+  }
+  info.querySelectorAll('[data-tex]').forEach(x => tex(x.dataset.tex, x));
+}
 
 // ---------- Auswahl ----------
 function select(c) {
