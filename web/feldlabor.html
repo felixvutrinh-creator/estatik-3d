@@ -66,7 +66,14 @@ label.tg input{width:18px;height:18px;accent-color:#9fd0ff}
 #tip[hidden]{display:none}
 #legend{position:fixed;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;max-width:calc(100% - 32px)}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-#cbar{position:fixed;right:16px;top:16px;width:230px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+#tr{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#tr>*{pointer-events:auto}
+#views{display:flex;gap:3px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#views button{min-height:32px;padding:4px 11px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--mute);background:transparent;border-color:transparent}
+#views button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+#views button.on{color:var(--ink);background:rgba(217,236,255,.12);border-color:rgba(217,236,255,.3)}
+#views .ico{width:17px;height:17px}
+#cbar{width:230px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
 #cbar .bar{height:10px;border-radius:5px;margin:6px 0 3px}
 #cbar .ends{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:6px;margin:4px 0 10px}
@@ -105,7 +112,8 @@ body.wideF #panel{width:400px}
 body.wideF #panel{width:auto}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #legend{display:none}
-#cbar{top:12px;right:12px;width:190px}
+#tr{top:12px;right:12px}
+#cbar{width:190px}
 body.mini #panel{transform:translateY(calc(100% + 20px))}
 #close .ico{transform:rotate(-90deg)}
 #rail{top:auto;bottom:12px;left:12px;flex-direction:row;transform:translateY(14px)}
@@ -253,7 +261,12 @@ h1{font-size:22px}}
 <div id="fLive"></div>
 </div>
 </aside>
-<div id="cbar"><span id="cbT"></span><div class="bar" id="cbB"></div><div class="ends"><span id="cb0"></span><span id="cb1"></span></div></div>
+<div id="tr"><div id="cbar"><span id="cbT"></span><div class="bar" id="cbB"></div><div class="ends"><span id="cb0"></span><span id="cb1"></span></div></div>
+<div id="views" role="toolbar" aria-label="Ansicht">
+<button data-cam="3d" title="Schräg von oben (Taste 1)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
+<button data-cam="top" title="Vogelperspektive: senkrecht von oben (Taste 2)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="2.2"/></svg>Oben</button>
+<button data-cam="side" title="Von der Seite: waagrecht auf die Ebene (Taste 3)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path d="M7 8v8M17 8v8" opacity=".5"/></svg>Seite</button>
+</div></div>
 <div id="legend"><span><i style="background:var(--plus)"></i>positiv</span><span><i style="background:var(--minus)"></i>negativ</span><span><i style="background:var(--force)"></i>Kraft</span><span><i style="background:var(--gold)"></i>Probeladung</span></div>
 <div id="anim" role="toolbar" aria-label="Bewegung">
 <button id="aPlay" title="Start / Pause (Leertaste)"><span class="i" id="aPlayI">▶&#xFE0E;</span><span class="lbl" id="aPlayL">Start</span></button>
@@ -478,6 +491,44 @@ function resize() {
   if (w < 700 && camera.position.length() < 45) camera.position.setLength(48);
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
+
+// ---------- Ansichten: 3D, Oben (Vogelperspektive), Seite ----------
+// Jede Szene hat eine Startansicht (HOME). Oben und Seite schauen auf dasselbe Ziel aus demselben Abstand.
+const HOME = { p: new THREE.Vector3(22, 18, 30), t: new THREE.Vector3() };
+let fly = null, camView = '3d';
+const viewDir = HOME.p.clone().normalize();
+function home(p, t) {
+  HOME.p.set(...p); HOME.t.set(...t); fly = null;
+  camera.position.copy(HOME.p); controls.target.copy(HOME.t); viewDir.copy(HOME.p).sub(HOME.t).normalize(); markView('3d');
+}
+function markView(v) { camView = v; document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.cam === v)); }
+function goView(v) {
+  const t = HOME.t.clone(), d = HOME.p.distanceTo(HOME.t) * (stage.clientWidth < 700 ? 1.25 : 1);
+  const p = v === 'top' ? new THREE.Vector3(0, d, 0) : v === 'side' ? new THREE.Vector3(0, 0, d) : HOME.p.clone().sub(HOME.t).setLength(d);
+  viewDir.copy(p).normalize(); p.add(t);
+  const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const s1 = new THREE.Spherical().setFromVector3(p.clone().sub(t));
+  if (v === 'top') s1.phi = 1e-4;  // genau senkrecht wäre für die Kamera unbestimmt
+  let dth = s1.theta - s0.theta; dth -= Math.round(dth / (2 * Math.PI)) * 2 * Math.PI;  // kürzerer Weg
+  fly = { k: 0, s0, s1, dth, t0: controls.target.clone(), t1: t };
+  markView(v);
+}
+function flyStep(dt) {
+  if (!fly) return;
+  fly.k = Math.min(1, fly.k + dt / .75);
+  const e = fly.k < .5 ? 4 * fly.k ** 3 : 1 - (-2 * fly.k + 2) ** 3 / 2;
+  const s = new THREE.Spherical(fly.s0.radius + (fly.s1.radius - fly.s0.radius) * e, fly.s0.phi + (fly.s1.phi - fly.s0.phi) * e, fly.s0.theta + fly.dth * e);
+  controls.target.lerpVectors(fly.t0, fly.t1, e);
+  camera.position.setFromSpherical(s).add(controls.target);
+  if (fly.k >= 1) fly = null;
+}
+// Wer selbst dreht, bricht den Flug ab; die Markierung bleibt beim Zoomen und Verschieben, nicht beim Drehen
+controls.addEventListener('start', () => { fly = null; });
+controls.addEventListener('change', () => {
+  if (fly || !camView) return;
+  if (tmpV.copy(camera.position).sub(controls.target).normalize().dot(viewDir) < .9995) markView(null);
+});
+$('views').onclick = e => { const b = e.target.closest('[data-cam]'); if (b) goView(b.dataset.cam); };
 
 // ---------- Ladungen ----------
 const sphereGeo = new THREE.SphereGeometry(1, 32, 20);
@@ -1475,6 +1526,7 @@ addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected && world === 'q') { removeCharge(selected); animDirty(); }
   if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); play(!anim.on); }
   if (e.key === 'r' || e.key === 'R') animReset(false);
+  if (e.key === '1' || e.key === '2' || e.key === '3') { if (e.target.tagName !== 'INPUT' || e.target.type === 'range' || e.target.type === 'checkbox') { if (e.target.closest?.('#views')) e.target.blur(); goView(['3d', 'top', 'side'][+e.key - 1]); } }
   if (e.key === 'h' || e.key === 'H') hud(document.body.classList.contains('mini'));
 });
 
@@ -1524,7 +1576,7 @@ function applyView() {
 let gaussOn = false;
 $('vLand').onchange = () => { if ($('vLand').checked) { $('vSlice').checked = true; slice.visible = true; $('mode').value = 'phi'; } applyView(); };
 $('vLines').onchange = applyView;
-$('vSlice').onchange = e => { slice.visible = e.target.checked; $('cbar').style.visibility = e.target.checked ? '' : 'hidden'; applyView(); };
+$('vSlice').onchange = e => { slice.visible = e.target.checked; $('cbar').style.display = e.target.checked ? '' : 'none'; applyView(); };
 $('vGrid').onchange = applyView;
 $('vForce').onchange = () => { dirty = true; };
 $('h').oninput = () => { $('hv').textContent = (+$('h').value).toFixed(1) + ' cm'; slice.position.y = +$('h').value; dirty = true; };
@@ -1597,7 +1649,7 @@ function syncCapUI() {
   buildGeoSliders();
 }
 $('wQ').onclick = () => { if (world !== 'q') qScene('Dipol'); };
-$('wC').onclick = () => { if (world !== 'cap') { camera.position.set(6, 30, 46); controls.target.set(-4, 0, 0); setWorld('cap'); setView({}); } };
+$('wC').onclick = () => { if (world !== 'cap') { home([6, 30, 46], [-4, 0, 0]); setWorld('cap'); setView({}); } };
 $('capType').onclick = e => { const t = e.target.dataset.t; if (!t) return; CAP.type = t; syncCapUI(); capChanged(); gaussCfg(); };
 $('lineType').onclick = e => { const l = e.target.dataset.l; if (!l) return; CAP.lines = l; syncCapUI(); dirty = true; };
 $('cU').oninput = () => { CAP.U = +$('cU').value; capChanged(); };
@@ -1624,7 +1676,7 @@ function syncImgUI() {
 }
 function iScene(o = {}, v = {}) {
   Object.assign(IMG, IMG_DEF, o);
-  camera.position.set(-22, 50, 24); controls.target.set(-3, 0, 0);
+  home([-22, 50, 24], [-3, 0, 0]);
   anim.move = true; if (v.loop) anim.loop = true;
   setWorld('img'); setView(v);
   if (v.play) play(true);
@@ -1643,13 +1695,13 @@ $('sp').oninput = () => { CAP.split = +$('sp').value; capChanged(); };
 function setView(o = {}) {
   $('mode').value = o.mode || 'phi';
   $('vLines').checked = o.lines !== false; $('vForce').checked = true; $('vGrid').checked = !!o.grid;
-  $('vSlice').checked = true; slice.visible = true; $('cbar').style.visibility = '';
+  $('vSlice').checked = true; slice.visible = true; $('cbar').style.display = '';
   $('vLand').checked = !!o.land; $('h').value = 0; $('h').oninput();
   gaussOn = !!o.gauss; $('gCard').hidden = !gaussOn; $('gBtn').classList.toggle('on', gaussOn);
   setTool(null); applyView();
 }
 function qScene(p, v = {}) {
-  if (world !== 'q') { camera.position.set(22, 18, 30); controls.target.set(0, 0, 0); }
+  if (world !== 'q') home([22, 18, 30], [0, 0, 0]);
   anim.move = v.move !== false;
   setWorld('q'); clearAll(); presets[p](); select(null); resetU(); animDirty();
   $('epsr').value = 1; $('epsr').oninput();
@@ -1658,7 +1710,7 @@ function qScene(p, v = {}) {
 }
 function cScene(c, v = {}) {
   Object.assign(CAP, { U: 100, lock: false, diel: 'one', e1: 1, e2: 4, split: .5, lines: 'E', type: 'plate' }, JSON.parse(JSON.stringify(CAP_DEF)), c);
-  camera.position.set(6, 30, 46); controls.target.set(-4, 0, 0);
+  home([6, 30, 46], [-4, 0, 0]);
   setWorld('cap'); setView(v);
 }
 const CH = [
@@ -1753,7 +1805,7 @@ function loop(now) {
   }
   if (fDirty) { renderFormulas(); fDirty = false; }
   charges.forEach(c => c.ring.lookAt(camera.position));
-  applyOffset(false); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+  flyStep(dt); applyOffset(false); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 
 const snap = () => ({ world, cap: CAP, img: IMG, charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
@@ -1762,7 +1814,7 @@ const start = data => {
   if (data?.world === 'cap' && data.cap) { Object.assign(CAP, data.cap); setWorld('cap'); }
   else if (data?.world === 'img' && data.img) { Object.assign(IMG, data.img); setWorld('img'); }
   else if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin, c.R || 0)); else presets['Dipol']();
-  showTab('kap'); renderK(); syncAnim(); resize(); requestAnimationFrame(loop);
+  showTab('kap'); renderK(); syncAnim(); resize(); markView(camView); requestAnimationFrame(loop);
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

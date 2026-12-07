@@ -120,6 +120,9 @@ Messwerkzeuge:
 - **Menü einklappen:** Pfeil oben im Menü oder Taste H. Es gleitet zur Seite (am Handy nach unten), übrig bleibt
   eine schmale Leiste mit Kapitel, Labor und Formeln; ein Klick darauf öffnet das Menü direkt im passenden Tab.
   Die Szene rückt jeweils in die Mitte des freien Bereichs.
+- **Ansichten** (oben rechts, Tasten 1 bis 3): **3D** schräg von oben (Startansicht der Szene), **Oben** als
+  Vogelperspektive senkrecht auf die Ebene, **Seite** waagrecht, sodass die Ebene als Linie erscheint. Die Kamera fliegt
+  sanft hin. Zoomen und Verschieben behalten die Ansicht, wer selbst dreht, verlässt sie.
 
 Darstellung: Feld- und Spurlinien als echte Linien mit fester Pixelbreite und Kantenglättung (three.js `Line2`),
 Probeladungen ziehen eine ausblendende Leuchtspur. Die Ebene rechnet mit 512 × 512 Punkten, die
