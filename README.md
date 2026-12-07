@@ -119,7 +119,9 @@ Messwerkzeuge:
   Zahlen für den Punkt P unter dem Mauszeiger. Klick auf die Ebene hält P fest, nochmal klicken löst ihn.
 - **Karte-Tab:** alle Größen (ρ, σ, Q, D, P, ε, E, F, φ, U, C, w, W) als Karte mit Pfeilen und den Formeln, die sie
   verbinden. Die dicke Linie ist der Hauptweg Q → D → E → U → C. Antippen einer Größe zeigt Einheit, Bedeutung und
-  alle Formeln hinein und heraus; Antippen eines Pfeils zeigt die Formel groß mit Erklärung und Beispielen.
+  in beiden Richtungen: „So bekommst du D“ und „Aus D folgt“, Rückwege gelb markiert (z. B. D → Q mit Q = ∮D·dA).
+  Antippen eines Pfeils zeigt Hin- und Rückweg mit Erklärung und Standardfällen. Der Umschalter „Hinweg Q → C /
+  Rückweg C → Q“ dreht alle Pfeile um und beschriftet sie mit der umgestellten Formel.
 - **Menü einklappen:** Pfeil oben im Menü oder Taste H. Es gleitet zur Seite (am Handy nach unten), übrig bleibt
   eine schmale Leiste mit Kapitel, Labor und Formeln; ein Klick darauf öffnet das Menü direkt im passenden Tab.
   Die Szene rückt jeweils in die Mitte des freien Bereichs.

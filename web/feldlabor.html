@@ -107,6 +107,10 @@ body.wideM #panel{width:470px}
 #mapInfo .mr{display:block;width:100%;text-align:left;margin:0 0 5px;padding:7px 10px;min-height:0;font-size:13px;overflow-x:auto}
 #mapInfo .mr small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
 #mapInfo .big{margin:8px 0;font-size:17px;overflow-x:auto;overflow-y:hidden}
+#mapInfo .back{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;color:#0d111b;background:var(--gold)}
+#mapInfo .big.ex{font-size:14px;margin:3px 0}
+#mapInfo .dirb.alt{opacity:.8;border-top:1px dashed var(--line);margin-top:8px;padding-top:4px}
+#mapInfo .dirb.alt .big{font-size:15px}
 .mleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:0 0 6px}
 .mleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #paneF h3{font-size:14px;margin:14px 0 6px}
@@ -292,8 +296,9 @@ h1{font-size:22px}}
 <div id="fLive"></div>
 </div>
 <div id="paneM" hidden>
-<p class="note" style="margin-top:0">Wie die Größen zusammenhängen. Tippe eine Größe oder einen Pfeil an.</p>
+<p class="note" style="margin-top:0">Wie die Größen zusammenhängen. Tippe eine Größe oder einen Pfeil an, oben wählst du die Richtung.</p>
 <div class="mleg"><span><i style="background:var(--plus)"></i>Ladung</span><span><i style="background:#8fbcff"></i>Feld</span><span><i style="background:#b9a4ff"></i>Material</span><span><i style="background:var(--gold)"></i>Potential</span><span><i style="background:var(--force)"></i>Ergebnis</span></div>
+<div class="seg" id="mapDir" role="group" aria-label="Richtung"><button data-d="1" class="on" title="Rechenweg Q → D → E → U → C">↓ Hinweg Q → C</button><button data-d="-1" title="Jede Formel nach der anderen Größe aufgelöst">↑ Rückweg C → Q</button></div>
 <svg id="mapSvg" viewBox="0 0 450 652" role="group" aria-label="Karte der Größen"></svg>
 <section class="card" id="mapInfo"></section>
 </div>
@@ -1370,52 +1375,85 @@ const ME = [
   { id: 'wW', a: 'w', b: 'W', l: 'W = ∫w dV', f: 'W = \\int_V w\\,dV', d: 'Energiedichte über das ganze Feldvolumen aufsummieren. Für den Plattenkondensator: w·A·d = ½CU².' },
   { id: 'CW', a: 'C', b: 'W', l: 'W = ½CU²', f: 'W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\dfrac{Q^2}{2C}', d: 'Energie im Kondensator. Mit fester Spannung nimmt man ½CU², mit fester Ladung (Quelle abgeklemmt) Q²/2C.' },
 ];
+// Rückwege: dieselbe Beziehung nach der anderen Größe aufgelöst (rl Kurztext, rf TeX, rd Erklärung)
+const MR = {
+  rhoQ: { rl: 'ρ = dQ/dV', rf: '\\rho = \\dfrac{dQ}{dV}', rd: 'Ladung pro Volumen. Gleichmäßig verteilt: ρ = Q/V.' },
+  sigQ: { rl: 'σ = dQ/dA', rf: '\\sigma = \\dfrac{dQ}{dA}', rd: 'Ladung pro Fläche. Gleichmäßig verteilt (Platte): σ = Q/A.' },
+  QD: { rl: 'Q = ∮D·dA', rf: 'Q = \\oint_A \\vec D\\cdot d\\vec A', rd: 'Derselbe Satz von Gauß, andersherum gelesen: Kennt man D, ist Q der Fluss von D durch eine geschlossene Hülle um die Ladung. Bei Symmetrie einfach Q = D·A<sub>Hülle</sub>. Direkt an einer Leiteroberfläche gilt lokal σ = D<sub>n</sub>, daraus Q = ∫σ dA. So bestimmt auch der Python-Teil Q.', rex: 'Q = D\\cdot 4\\pi r^2\\ \\text{(Kugel)},\\quad Q = D\\cdot 2\\pi r l\\ \\text{(Zylinder)},\\quad Q = D\\cdot A\\ \\text{(Platte)},\\quad \\sigma = D_n\\ \\text{(Leiter)}' },
+  DE: { rl: 'D = εE', rf: '\\vec D = \\varepsilon\\vec E = \\varepsilon_0\\varepsilon_r\\vec E', rd: 'Aus dem Feld die Flussdichte: mit ε malnehmen. Typisch, wenn E aus dem Potential kommt (numerisch: E = −grad φ) oder an einer Grenzfläche bekannt ist.' },
+  EP: { rl: 'E = P/(ε₀χₑ)', rf: '\\vec E = \\dfrac{\\vec P}{\\varepsilon_0(\\varepsilon_r - 1)}', rd: 'Selten gebraucht: aus der Polarisation zurück auf das Feld im Material (nur für ε<sub>r</sub> > 1).' },
+  PD: { rl: 'P = D − ε₀E', rf: '\\vec P = \\vec D - \\varepsilon_0\\vec E', rd: 'Die Polarisation ist der Teil von D, der nicht vom Vakuumanteil ε₀E kommt. Ihre Normalkomponente ist die gebundene Flächenladung: σ<sub>b</sub> = P<sub>n</sub>.' },
+  phiE: { rl: 'φ = ∫E·ds', rf: '\\varphi(P) = \\int_P^{\\text{Bezug}} \\vec E\\cdot d\\vec s', rd: 'Aus E das Potential: vom Punkt P bis zum Bezugspunkt (dort φ = 0, oft unendlich) integrieren.', rex: '\\varphi(r) = \\dfrac{Q}{4\\pi\\varepsilon r}\\ \\text{(Punktladung, Bezug im Unendlichen)}' },
+  EU: { rl: 'E = U/d', rf: 'E = \\dfrac{U}{d}\\ \\text{(homogen)},\\qquad \\vec E = -\\operatorname{grad}\\varphi', rd: 'Aus der Spannung zurück aufs Feld. Nur im homogenen Feld (Platte) einfach E = U/d. Allgemein über das Potential: E = −grad φ. Im Kondensator geht es oft leichter über die Ladung: Q = C·U → D → E.' },
+  phiU: { rl: 'φ(A) = φ(B) + U', rf: '\\varphi_A = \\varphi_B + U_{AB}', rd: 'Kennt man das Potential eines Punktes (z. B. Masse, φ = 0) und die Spannung, folgt das Potential des anderen.' },
+  UC: { rl: 'U = Q/C', rf: 'U = \\dfrac{Q}{C}', rd: 'Kennt man C und Q, folgt U. Wichtig bei abgeklemmter Quelle: Q bleibt, U ändert sich mit C.' },
+  QC: { rl: '', rf: 'Q = C\\,U', rd: 'Kennt man C und U, folgt die Ladung Q = C·U (Linie rechts außen). Von Q geht es weiter zu σ, ρ oder über Gauß zu D.' },
+  EF: { rl: 'E = F/q', rf: '\\vec E = \\dfrac{\\vec F}{q}', rd: 'Das ist die Definition der Feldstärke: Kraft auf eine kleine Probeladung, geteilt durch deren Ladung.' },
+  Ew: { rl: 'E = √(2w/ε)', rf: 'E = \\sqrt{\\dfrac{2w}{\\varepsilon}}', rd: 'Aus der Energiedichte zurück auf die Feldstärke.' },
+  wW: { rl: 'w = dW/dV', rf: 'w = \\dfrac{dW}{dV}', rd: 'Energie pro Volumen. Homogenes Feld (Platte): w = W/(A·d).' },
+  CW: { rl: 'C = 2W/U²', rf: 'C = \\dfrac{2W}{U^2}', rd: 'Aus Energie und Spannung die Kapazität. So lässt sich C auch über die Feldenergie bestimmen (Bonus-Schritt 5).' },
+};
+ME.forEach(e => Object.assign(e, MR[e.id]));
+// Richtung: +1 Hinweg (Q → C), −1 Rückweg (C → Q)
+let mapDir = 1, mapDone = false, mapSel = null;
+const eFrom = (e, d) => d > 0 ? e.a : e.b, eTo = (e, d) => d > 0 ? e.b : e.a;
+const eL = (e, d) => d > 0 ? e.l : e.rl, eF = (e, d) => d > 0 ? e.f : e.rf, eD = (e, d) => d > 0 ? e.d : e.rd, eX = (e, d) => d > 0 ? e.ex : e.rex;
 const mSize = k => MN[k].big ? [48, 24] : [41, 21];
-// Punkt auf dem Rand des Kastens von Knoten k in Richtung (dx, dy)
+// Punkt auf dem Rand des Kastens von Knoten k in Richtung (dx, dy), gap Pixel davor
 function mEdgePt(k, dx, dy, gap) {
-  const [hw, hh] = mSize(k), n = MN[k], L = Math.hypot(dx, dy), t = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)) + gap / L * 1;
-  return [n.x + dx * Math.min(t, 1e9), n.y + dy * Math.min(t, 1e9)];
+  const [hw, hh] = mSize(k), n = MN[k], L = Math.hypot(dx, dy), t = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9)) + gap / L;
+  return [n.x + dx * t, n.y + dy * t];
 }
+const mW = txt => txt.length * 6.1 + 14;
 function mLabel(x, y, txt, anchor) {
-  const w = txt.length * 6.1 + 14, x0 = anchor === 'start' ? x : x - w / 2;
+  const w = mW(txt), x0 = anchor === 'start' ? x : x - w / 2;
   return `<g class="lb"><rect x="${x0}" y="${y - 10}" width="${w}" height="20" rx="10"/><text x="${x0 + w / 2}" y="${y + 4}">${txt}</text></g>`;
 }
-let mapDone = false, mapSel = null;
-function mapInit() {
-  if (mapDone) return; mapDone = true;
+function mapDraw() {
+  const D = mapDir, mk = D > 0 ? 'marker-end' : 'marker-start';
   let svg = '<defs>' + ['a', 'h'].map(k => `<marker id="mk${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="${k === 'h' ? '#ffd166' : 'rgba(217,236,255,.85)'}"/></marker>`).join('') + '</defs>';
   for (const e of ME) {
-    const A = MN[e.a], B = MN[e.b], cls = 'e' + (e.main ? ' main' : '') + (e.id === 'PD' || e.id === 'QC' ? ' dash' : '');
+    const A = MN[e.a], B = MN[e.b], cls = 'e' + (e.main ? ' main' : '') + (e.id === 'PD' || e.id === 'QC' ? ' dash' : ''), L = eL(e, D);
     let d, lab = '';
     if (e.id === 'QC') {  // Schiene rechts außen
-      d = `M${A.x + 48} ${A.y} H410 Q428 ${A.y} 428 ${A.y + 18} V${B.y - 18} Q428 ${B.y} 410 ${B.y} H${B.x + 56}`;
+      d = `M${A.x + 48 + (D < 0 ? 6 : 0)} ${A.y} H410 Q428 ${A.y} 428 ${A.y + 18} V${B.y - 18} Q428 ${B.y} 410 ${B.y} H${B.x + 48 + (D > 0 ? 6 : 0)}`;
     } else {
-      const dx = B.x - A.x, dy = B.y - A.y, [x1, y1] = mEdgePt(e.a, dx, dy, 3), [x2, y2] = mEdgePt(e.b, -dx, -dy, 5);
+      const dx = B.x - A.x, dy = B.y - A.y, [x1, y1] = mEdgePt(e.a, dx, dy, D > 0 ? 3 : 5), [x2, y2] = mEdgePt(e.b, -dx, -dy, D > 0 ? 5 : 3);
       d = `M${x1} ${y1} L${x2} ${y2}`;
       const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-      if (e.main) lab = mLabel(A.x + 10, my, e.l, 'start');
-      else if (e.id === 'wW') lab = mLabel(A.x + 10, my, e.l, 'start');
-      else if (e.id === 'CW') lab = mLabel((A.x - 48 + B.x + 41) / 2, my, e.l);
-      else lab = mLabel(mx, my, e.l);
+      if (e.main || e.id === 'wW') lab = mLabel(A.x + 10, my, L, 'start');
+      else if (e.id === 'CW') lab = mLabel((A.x - 48 + B.x + 41) / 2, my, L);
+      else lab = mLabel(mx, my, L);
     }
     let extra = '';
-    if (e.id === 'DE') extra = `<path d="M${MN.eps.x - 41} ${MN.eps.y} H${A.x + 10 + e.l.length * 6.1 + 18}" style="stroke-dasharray:3 4;stroke-width:1.2"/>`;
-    svg += `<g class="${cls}" data-e="${e.id}" tabindex="0" role="button" aria-label="${MN[e.a].n} zu ${MN[e.b].n}${e.l ? ': ' + e.l : ''}"><path class="hit" d="${d}"/><path d="${d}" marker-end="url(#mka)"/>${extra}${lab}</g>`;
+    if (e.id === 'DE') extra = `<path d="M${MN.eps.x - 41} ${MN.eps.y} H${A.x + 10 + mW(L) + 4}" style="stroke-dasharray:3 4;stroke-width:1.2"/>`;
+    svg += `<g class="${cls}" data-e="${e.id}" tabindex="0" role="button" aria-label="${MN[eFrom(e, D)].n} zu ${MN[eTo(e, D)].n}${L ? ': ' + L : ''}"><path class="hit" d="${d}"/><path class="ar" d="${d}" ${mk}="url(#mka)"/>${extra}${lab}</g>`;
   }
   for (const [k, n] of Object.entries(MN)) {
     const [hw, hh] = mSize(k);
     svg += `<g class="n${n.big ? ' big' : ''}" data-n="${k}" style="--c:${MC[n.g]}" tabindex="0" role="button" aria-label="${n.n}"><rect x="${n.x - hw}" y="${n.y - hh}" width="${2 * hw}" height="${2 * hh}" rx="12"/><text class="sy" x="${n.x}" y="${n.y + (n.big ? 3 : 2)}">${n.s}</text><text class="nm" x="${n.x}" y="${n.y + hh - 5}">${n.n}</text></g>`;
   }
-  const el = $('mapSvg'); el.innerHTML = svg;
-  const pick = t => { const g = t.closest('[data-n],[data-e]'); if (!g) { mapShow(null); return; } mapShow(g.dataset.n ? { n: g.dataset.n } : { e: g.dataset.e }); };
+  $('mapSvg').innerHTML = svg;
+  document.querySelectorAll('#mapDir button').forEach(b => b.classList.toggle('on', +b.dataset.d === D));
+}
+function mapInit() {
+  if (mapDone) return; mapDone = true;
+  mapDraw();
+  const el = $('mapSvg');
+  const pick = t => { const g = t.closest('[data-n],[data-e]'); mapShow(!g ? null : g.dataset.n ? { n: g.dataset.n } : { e: g.dataset.e, d: mapDir }); };
   el.onclick = ev => { pick(ev.target); if (mapSel) $('mapInfo').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); pick(ev.target); } };
-  $('mapInfo').onclick = ev => { const b = ev.target.closest('[data-go]'); if (!b) return; const [t, k] = b.dataset.go.split(':'); mapShow(t === 'n' ? { n: k } : { e: k }); };
+  $('mapInfo').onclick = ev => { const b = ev.target.closest('[data-go]'); if (!b) return; const [t, k, d] = b.dataset.go.split(':'); mapShow(t === 'n' ? { n: k } : { e: k, d: +d }); };
+  $('mapDir').onclick = ev => {
+    const b = ev.target.closest('[data-d]'); if (!b) return; mapDir = +b.dataset.d; mapDraw();
+    if (mapSel?.e) mapSel.d = mapDir; mapShow(mapSel);
+  };
   mapShow(null);
 }
 const eTouch = (e, k) => e.a === k || e.b === k || e.via === k;
+const qa = s => s.replace(/"/g, '&quot;');
 function mapShow(sel) {
-  mapSel = sel; const el = $('mapSvg'), info = $('mapInfo');
+  mapSel = sel; const el = $('mapSvg'), info = $('mapInfo'), mk = mapDir > 0 ? 'marker-end' : 'marker-start';
   el.classList.toggle('sel', !!sel);
   el.querySelectorAll('.n').forEach(g => {
     const k = g.dataset.n;
@@ -1423,21 +1461,28 @@ function mapShow(sel) {
   });
   el.querySelectorAll('.e').forEach(g => {
     const e = ME.find(x => x.id === g.dataset.e), on = !!sel && (sel.n ? eTouch(e, sel.n) : sel.e === e.id);
-    g.classList.toggle('hi', on); g.querySelector('path:not(.hit)').setAttribute('marker-end', on ? 'url(#mkh)' : 'url(#mka)');
+    g.classList.toggle('hi', on); g.querySelector('.ar').setAttribute(mk, on ? 'url(#mkh)' : 'url(#mka)');
   });
-  const row = e => `<button class="mr" data-go="e:${e.id}"><small>${MN[e.a].n} → ${MN[e.b].n}</small><span data-tex="${e.f.replace(/"/g, '&quot;')}"></span></button>`;
+  // Zeile: Beziehung e in Richtung d, mit Kennzeichen für den Rückweg
+  const row = (e, d) => `<button class="mr" data-go="e:${e.id}:${d}"><small>${MN[eFrom(e, d)].n} → ${MN[eTo(e, d)].n}${d < 0 ? ' <span class="back">Rückweg</span>' : ''}</small><span data-tex="${qa(eF(e, d))}"></span></button>`;
   if (!sel) {
-    info.innerHTML = '<h3>Der Hauptweg</h3><p>Die dicke Linie ist der Rechenweg für Kondensatoren: <b>Q → D → E → U → C</b>. Ladung annehmen, mit Gauß D bestimmen, durch ε teilen, E zu U integrieren, C = Q/U. Q kürzt sich am Ende heraus.</p><p class="note">Numerisch (im Python-Teil) läuft es rückwärts: U vorgeben → φ → E = −grad φ → D = εE → Q als Fluss durch eine Hülle → C = Q/U.</p><p class="note">Gestrichelt: Zerlegung D = ε₀E + P und der Einfluss des Materials ε auf E = D/ε.</p>';
+    info.innerHTML = '<h3>Hinweg und Rückweg</h3><p><b>Hinweg</b> (dicke Linie): der Rechenweg für Kondensatoren <b>Q → D → E → U → C</b>. Ladung annehmen, mit Gauß D bestimmen, durch ε teilen, E zu U integrieren, C = Q/U. Q kürzt sich am Ende heraus.</p><p><b>Rückweg</b> (Umschalter oben): jede Beziehung nach der anderen Größe aufgelöst, z. B. D → Q mit Q = ∮D·dA oder U → E mit E = U/d. So rechnet der Python-Teil: U vorgeben → φ → E = −grad φ → D = εE → Q als Fluss durch eine Hülle → C = Q/U.</p><p class="note">Tippe eine Größe an: Die Karte darunter zeigt, woraus du sie bekommst und was aus ihr folgt, in beide Richtungen. Gestrichelt: Zerlegung D = ε₀E + P und der Einfluss von ε.</p>';
   } else if (sel.n) {
-    const n = MN[sel.n], ins = ME.filter(e => e.b === sel.n), outs = ME.filter(e => e.a === sel.n), vias = ME.filter(e => e.via === sel.n);
+    const k = sel.n, n = MN[k];
+    // woraus bekommt man k: Hinweg-Pfeile, die in k enden, und Rückweg-Pfeile, die von k ausgehen (umgekehrt gelesen)
+    const get = [...ME.filter(e => e.b === k).map(e => [e, 1]), ...ME.filter(e => e.a === k).map(e => [e, -1])];
+    const give = [...ME.filter(e => e.a === k).map(e => [e, 1]), ...ME.filter(e => e.b === k).map(e => [e, -1])];
+    const vias = ME.filter(e => e.via === k);
     info.innerHTML = `<h3>${n.t}</h3><div class="u">Einheit: ${n.u}</div><p>${n.d}</p>`
-      + (ins.length ? '<div class="lst">Kommt aus</div>' + ins.map(row).join('') : '')
-      + (outs.length ? '<div class="lst">Führt zu</div>' + outs.map(row).join('') : '')
-      + (vias.length ? '<div class="lst">Wirkt mit in</div>' + vias.map(row).join('') : '');
+      + (get.length ? `<div class="lst">So bekommst du ${n.s}</div>` + get.map(([e, d]) => row(e, d)).join('') : '')
+      + (give.length ? `<div class="lst">Aus ${n.s} folgt</div>` + give.map(([e, d]) => row(e, d)).join('') : '')
+      + (vias.length ? '<div class="lst">Wirkt mit in</div>' + vias.map(e => row(e, 1)).join('') : '');
   } else {
-    const e = ME.find(x => x.id === sel.e), A = MN[e.a], B = MN[e.b];
-    info.innerHTML = `<h3>${A.n} → ${B.n}</h3><div class="big" data-tex="${e.f.replace(/"/g, '&quot;')}"></div><p>${e.d}</p>`
-      + (e.ex ? `<div class="big" style="font-size:14px" data-tex="${e.ex.replace(/"/g, '&quot;')}"></div>` : '')
+    const e = ME.find(x => x.id === sel.e), d = sel.d || 1;
+    const part = (dd, main) => { const F = MN[eFrom(e, dd)], T = MN[eTo(e, dd)], X = eX(e, dd);
+      return `<div class="dirb${main ? '' : ' alt'}"><div class="lst">${dd > 0 ? 'Hinweg' : 'Rückweg'}: ${F.s} → ${T.s}</div><div class="big" data-tex="${qa(eF(e, dd))}"></div><p>${eD(e, dd)}</p>${X ? X.split(/,\\quad\s*/).map(x => `<div class="big ex" data-tex="${qa(x)}"></div>`).join('') : ''}</div>`; };
+    const A = MN[e.a], B = MN[e.b];
+    info.innerHTML = `<h3>${MN[eFrom(e, d)].n} → ${MN[eTo(e, d)].n}</h3>` + part(d, true) + part(-d, false)
       + `<div class="row"><button data-go="n:${e.a}">${A.s} · ${A.n}</button><button data-go="n:${e.b}">${B.s} · ${B.n}</button>${e.via ? `<button data-go="n:${e.via}">${MN[e.via].s} · ${MN[e.via].n}</button>` : ''}</div>`;
   }
   info.querySelectorAll('[data-tex]').forEach(x => tex(x.dataset.tex, x));
