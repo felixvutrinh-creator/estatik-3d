@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feldlabor 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday learning toy, calm lab at night
+   IDEA a dark physics demo bench: charges as glowing beads, field lines like iron filings in light
+   PICTURE the live 3D field itself, full screen, charges draggable
+   COLOUR fixed night palette: ink-black ground, red for +, blue for -, pale field light, mint for forces
+   TYPE Sora 600 for the name, Inter for everything else
+   LAYOUT canvas fills the screen; control panel floats left on laptop, becomes a bottom sheet on phones */
+:root{color-scheme:dark;--bg:#07090f;--panel:rgba(13,17,27,.88);--line:rgba(255,255,255,.09);--ink:#e8ecf4;--mute:#97a1b6;--plus:#ff4b55;--minus:#3c8dff;--force:#6dffb3;--field:#d9ecff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#panel{position:fixed;left:16px;top:16px;bottom:16px;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+h1{font:600 26px/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:14px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--field);outline-offset:2px}
+button.on{background:rgba(217,236,255,.16);border-color:rgba(217,236,255,.45)}
+.add-p{color:#fff;background:color-mix(in srgb,var(--plus) 55%,transparent);border-color:var(--plus)}
+.add-m{color:#fff;background:color-mix(in srgb,var(--minus) 55%,transparent);border-color:var(--minus)}
+.play,#probe{flex:1 1 100%}
+label.tg{display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer;font-size:14px}
+label.tg input{width:18px;height:18px;accent-color:#9fd0ff}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:6px 0;font-size:14px}
+.sl input{grid-column:1/-1;width:100%;accent-color:#9fd0ff;height:28px}
+.sl b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#sel{margin-top:6px;padding:12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+#sel[hidden]{display:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin-top:6px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hint{color:var(--mute);font-size:13px;margin:14px 0 0}
+#tip{position:fixed;pointer-events:none;background:rgba(7,9,15,.9);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translate(14px,14px)}
+#tip[hidden]{display:none}
+#legend{position:fixed;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#fold{display:none}
+@media(max-width:700px){
+#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46%;border-radius:16px 16px 0 0;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#panel.min{max-height:64px;overflow:hidden}
+#fold{display:block;position:absolute;right:12px;top:12px;min-height:36px;padding:6px 10px}
+#legend{top:12px;bottom:auto;right:12px}
+h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<aside id="panel">
+<button id="fold" aria-label="Panel ein- oder ausklappen">Panel</button>
+<h1>Feldlabor</h1>
+<p class="lead">Ziehe die Ladungen durch den Raum. Feldlinien, Potential und Kräfte rechnen live mit, nach dem Coulomb-Gesetz.</p>
+
+<h2>Szene</h2>
+<div class="row" id="presets"></div>
+
+<h2>Ladung hinzufügen</h2>
+<div class="row">
+<button class="add-p" id="addP">+ positiv</button>
+<button class="add-m" id="addM">− negativ</button>
+</div>
+
+<section id="sel" hidden>
+<div class="sl"><span>Ladung q</span><b id="qv"></b><input type="range" id="q" min="-5" max="5" step="0.5"></div>
+<label class="tg"><input type="checkbox" id="pin"> Festhalten (bewegt sich nicht)</label>
+<dl class="kv">
+<dt>Ort in cm</dt><dd id="pos"></dd>
+<dt>Feld der anderen |E|</dt><dd id="ev"></dd>
+<dt>Kraft |F| = q·E</dt><dd id="fv"></dd>
+</dl>
+<div class="row" style="margin-top:8px"><button id="del">Ladung löschen</button></div>
+</section>
+
+<h2>Bewegung</h2>
+<div class="row">
+<button class="play" id="run">Kräfte wirken lassen</button>
+<button id="probe">Probeladung setzen</button>
+</div>
+
+<h2>Ansicht</h2>
+<label class="tg"><input type="checkbox" id="vLines" checked> Feldlinien</label>
+<label class="tg"><input type="checkbox" id="vSlice" checked> Potential-Ebene mit Äquipotentiallinien</label>
+<label class="tg"><input type="checkbox" id="vForce" checked> Kraftpfeile</label>
+<label class="tg"><input type="checkbox" id="vGrid"> Feldvektoren im Raum</label>
+<div class="sl"><span>Höhe der Ebene</span><b id="hv"></b><input type="range" id="h" min="-12" max="12" step="0.5" value="0"></div>
+<div class="sl"><span>Feldlinien pro nC</span><b id="lv"></b><input type="range" id="lpn" min="2" max="24" step="1" value="10"></div>
+
+<p class="hint">Ladung ziehen: verschieben (parallel zum Bildschirm). Leere Fläche ziehen: drehen. Mausrad: zoomen. Entf: ausgewählte Ladung löschen. Abstände in cm, Ladungen in nC.</p>
+</aside>
+<div id="legend"><span><i style="background:var(--plus)"></i>positiv</span><span><i style="background:var(--minus)"></i>negativ</span><span><i style="background:var(--force)"></i>Kraft</span><span><i style="background:#ffe066"></i>Probeladung</span></div>
+<div id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---------- Physik (Einheiten: Länge cm, Ladung nC) ----------
+const KE = 89875.5;   // |E| in V/m = KE * q[nC] / r[cm]^2
+const KP = 898.755;   // phi in V  = KP * q[nC] / r[cm]
+const BOUND = 22;     // Simulationsraum: Würfel ±BOUND cm
+const $ = id => document.getElementById(id);
+const rad = q => 0.55 + 0.22 * Math.sqrt(Math.abs(q));
+
+let charges = [];     // {x,y,z,q,vx,vy,vz,pin,mesh,arrow}
+let probes = [];      // {x,y,z,vx,vy,vz,trail:[],line,mesh}
+let selected = null, running = false, probeMode = false, dirty = true;
+
+function field(x, y, z, skip) {
+  let ex = 0, ey = 0, ez = 0;
+  for (const c of charges) {
+    if (c === skip) continue;
+    const dx = x - c.x, dy = y - c.y, dz = z - c.z;
+    const r2 = Math.max(dx * dx + dy * dy + dz * dz, 0.04), f = KE * c.q / (r2 * Math.sqrt(r2));
+    ex += f * dx; ey += f * dy; ez += f * dz;
+  }
+  return [ex, ey, ez];
+}
+function potential(x, y, z) {
+  let p = 0;
+  for (const c of charges) p += KP * c.q / Math.max(Math.hypot(x - c.x, y - c.y, z - c.z), 0.3);
+  return p;
+}
+
+// ---------- Szene ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07090f);
+scene.fog = new THREE.Fog(0x07090f, 45, 90);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+camera.position.set(22, 18, 30);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxDistance = 80; controls.minDistance = 6;
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(10, 20, 14); scene.add(sun);
+const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * BOUND, 2 * BOUND, 2 * BOUND)),
+  new THREE.LineBasicMaterial({ color: 0x2a3245 }));
+scene.add(box);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // Auf dem Handy liegt unten das Panel: Bild nach oben verschieben
+  if (w < 700) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  // Auf schmalen Bildschirmen etwas weiter weg
+  if (w < 700 && camera.position.length() < 45) camera.position.setLength(48);
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+
+// Ladungen
+const sphereGeo = new THREE.SphereGeometry(1, 32, 20);
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+function addCharge(x, y, z, q, pin = false) {
+  const c = { x, y, z, q, vx: 0, vy: 0, vz: 0, pin };
+  c.mesh = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({ roughness: .35, metalness: .1 }));
+  c.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  c.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  c.arrow = makeArrow();
+  c.mesh.userData.charge = c;
+  scene.add(c.mesh, c.glow, c.ring, c.arrow);
+  charges.push(c); styleCharge(c); dirty = true; return c;
+}
+const arrowMat = new THREE.MeshStandardMaterial({ color: 0x6dffb3, emissive: 0x1f7a4f, roughness: .5 });
+const shaftGeo = new THREE.CylinderGeometry(0.11, 0.11, 1, 10); shaftGeo.translate(0, 0.5, 0);
+const tipGeo = new THREE.ConeGeometry(0.34, 0.9, 14); tipGeo.translate(0, 0.45, 0);
+function makeArrow() {
+  const g = new THREE.Group(), shaft = new THREE.Mesh(shaftGeo, arrowMat), tip = new THREE.Mesh(tipGeo, arrowMat);
+  g.add(shaft, tip); g.userData = { shaft, tip }; return g;
+}
+function setArrow(a, pos, dir, len) {
+  a.position.copy(pos); a.quaternion.setFromUnitVectors(UP, dir);
+  a.userData.shaft.scale.set(1, Math.max(len - 0.9, 0.01), 1); a.userData.tip.position.y = Math.max(len - 0.9, 0.01);
+}
+function styleCharge(c) {
+  const col = new THREE.Color(c.q > 0 ? 0xff4b55 : 0x3c8dff), r = rad(c.q);
+  c.mesh.material.color.copy(col); c.mesh.material.emissive = col.clone().multiplyScalar(.35);
+  c.mesh.scale.setScalar(r); c.glow.material.color.copy(col); c.glow.scale.setScalar(r * 5);
+  c.ring.scale.setScalar(r); c.ring.visible = c === selected;
+}
+function removeCharge(c) {
+  scene.remove(c.mesh, c.glow, c.ring, c.arrow); c.mesh.material.dispose();
+  charges = charges.filter(o => o !== c); if (selected === c) select(null); dirty = true;
+}
+function clearAll() { [...charges].forEach(removeCharge); probes.forEach(dropProbe); probes = []; }
+
+// ---------- Feldlinien ----------
+const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 });
+const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat); scene.add(lines);
+const coneGeo = new THREE.ConeGeometry(0.22, 0.6, 10); coneGeo.translate(0, 0.3, 0);
+const heads = new THREE.InstancedMesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xd9ecff }), 3000); scene.add(heads);
+const UP = new THREE.Vector3(0, 1, 0), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+
+function trace(c, dir, sign, pos, col) {
+  let x = c.x + dir[0] * rad(c.q) * 1.05, y = c.y + dir[1] * rad(c.q) * 1.05, z = c.z + dir[2] * rad(c.q) * 1.05;
+  const pts = [[x, y, z]]; let end = null;
+  const f = (x, y, z) => { const e = field(x, y, z); const m = Math.hypot(e[0], e[1], e[2]) || 1; return [sign * e[0] / m, sign * e[1] / m, sign * e[2] / m, m]; };
+  for (let i = 0; i < 1600; i++) {
+    let dmin = 1e9;
+    for (const o of charges) { const d = Math.hypot(x - o.x, y - o.y, z - o.z); if (o !== c && d < rad(o.q)) { end = o; break; } dmin = Math.min(dmin, d); }
+    if (end || Math.abs(x) > BOUND || Math.abs(y) > BOUND || Math.abs(z) > BOUND) break;
+    const h = Math.min(Math.max(0.12 * dmin, 0.04), 0.6);
+    const k1 = f(x, y, z), k2 = f(x + h / 2 * k1[0], y + h / 2 * k1[1], z + h / 2 * k1[2]);
+    const k3 = f(x + h / 2 * k2[0], y + h / 2 * k2[1], z + h / 2 * k2[2]), k4 = f(x + h * k3[0], y + h * k3[1], z + h * k3[2]);
+    x += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); z += h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    pts.push([x, y, z, k1[3]]);
+  }
+  return { pts, end };
+}
+function fib(n, seed) {
+  const out = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * ga + seed; out.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  return out;
+}
+function buildLines() {
+  const pos = [], col = [], lpn = +$('lpn').value; let nh = 0;
+  const ended = new Map();
+  const emit = (L, sign) => {
+    const p = L.pts; if (p.length < 3) return;
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], m = b[3] || 1e3;
+      const t = Math.min(Math.max((Math.log10(m) - 2) / 3.5, 0), 1);
+      const cr = .35 + .65 * t, cg = .5 + .45 * t, cb = .75 + .25 * t;
+      pos.push(a[0], a[1], a[2], b[0], b[1], b[2]); col.push(cr, cg, cb, cr, cg, cb);
+    }
+    if (nh < 3000 && p.length > 12) {
+      const i = Math.floor(p.length * .45), a = p[i], b = p[i + 1];
+      tmpV.set((b[0] - a[0]) * sign, (b[1] - a[1]) * sign, (b[2] - a[2]) * sign).normalize();
+      tmpQ.setFromUnitVectors(UP, tmpV); tmpM.compose(new THREE.Vector3(a[0], a[1], a[2]), tmpQ, one); heads.setMatrixAt(nh++, tmpM);
+    }
+  };
+  charges.forEach((c, k) => { if (c.q > 0) fib(Math.round(lpn * c.q), k * 1.7).forEach(d => { const L = trace(c, d, 1); if (L.end) ended.set(L.end, (ended.get(L.end) || 0) + 1); emit(L, 1); }); });
+  // Negative Ladungen: nur die Linien ergänzen, die nicht schon von positiven Ladungen ankommen
+  charges.forEach((c, k) => { if (c.q < 0) { const need = Math.round(lpn * -c.q) - (ended.get(c) || 0); if (need > 0) fib(need, k * 2.3).forEach(d => emit(trace(c, d, -1), -1)); } });
+  lines.geometry.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  lines.geometry = g; heads.count = nh; heads.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- Potential-Ebene ----------
+const RES = 320, SL = 2 * BOUND;
+const cvs = document.createElement('canvas'); cvs.width = cvs.height = RES;
+const ctx = cvs.getContext('2d'), img = ctx.createImageData(RES, RES);
+const sliceTex = new THREE.CanvasTexture(cvs);
+const slice = new THREE.Mesh(new THREE.PlaneGeometry(SL, SL), new THREE.MeshBasicMaterial({ map: sliceTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+slice.rotation.x = -Math.PI / 2; scene.add(slice);
+const lev = new Float32Array(RES * RES), pot = new Float32Array(RES * RES);
+function buildSlice() {
+  const y = slice.position.y, d = img.data;
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const x = -BOUND + (i + .5) * SL / RES, z = -BOUND + (j + .5) * SL / RES, n = j * RES + i;
+    pot[n] = potential(x, y, z); lev[n] = Math.floor(Math.asinh(pot[n] / 40) * 2);   // Stufen für Äquipotentiallinien
+  }
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const n = j * RES + i, k = n * 4, p = pot[n], t = Math.tanh(p / 400);
+    const iso = (i + 1 < RES && lev[n + 1] !== lev[n]) || (j + 1 < RES && lev[n + RES] !== lev[n]);
+    if (iso) { d[k] = t > 0 ? 255 : 190; d[k + 1] = 200; d[k + 2] = t < 0 ? 255 : 190; d[k + 3] = 210; continue; }
+    d[k] = t > 0 ? 255 : 40 + 50 * (1 + t); d[k + 1] = 60 + 40 * (1 - Math.abs(t)); d[k + 2] = t < 0 ? 255 : 80 + 50 * (1 - t);
+    d[k + 3] = 18 + 120 * Math.abs(t);
+  }
+  ctx.putImageData(img, 0, 0); sliceTex.needsUpdate = true;
+}
+
+// ---------- Feldvektoren im Raum ----------
+const gridPts = []; for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) for (let k = -3; k <= 3; k++) gridPts.push([i * 6, j * 6, k * 6]);
+const gcone = new THREE.ConeGeometry(0.18, 1, 8); gcone.translate(0, 0.5, 0);
+const grid = new THREE.InstancedMesh(gcone, new THREE.MeshBasicMaterial({ color: 0x9fb4d6 }), gridPts.length); scene.add(grid);
+function buildGrid() {
+  gridPts.forEach((p, n) => {
+    const e = field(p[0], p[1], p[2]), m = Math.hypot(e[0], e[1], e[2]);
+    const L = m > 0 ? Math.min(Math.max(Math.log10(m) - 1.3, .15), 3.2) : .01;
+    tmpV.set(e[0], e[1], e[2]).normalize(); tmpQ.setFromUnitVectors(UP, tmpV);
+    tmpM.compose(new THREE.Vector3(...p), tmpQ, new THREE.Vector3(1.4, L, 1.4)); grid.setMatrixAt(n, tmpM);
+  });
+  grid.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- Kräfte ----------
+function forceOn(c) { const e = field(c.x, c.y, c.z, c); return [e, e.map(v => v * c.q * 1e-9)]; }
+function updateCharges() {
+  for (const c of charges) {
+    c.mesh.position.set(c.x, c.y, c.z); c.glow.position.copy(c.mesh.position); c.ring.position.copy(c.mesh.position);
+    c.ring.lookAt(camera.position);
+    const [, F] = forceOn(c), m = Math.hypot(...F);
+    c.arrow.visible = $('vForce').checked && m > 0 && charges.length > 1;
+    if (c.arrow.visible) {
+      const len = rad(c.q) + 1.5 + 3 * Math.log10(1 + m / 1e-6);
+      setArrow(c.arrow, c.mesh.position, tmpV.set(...F).normalize(), len);
+    }
+  }
+}
+
+// ---------- Auswahl & Anzeige ----------
+const fmtF = n => n >= 1e-3 ? (n * 1e3).toFixed(2) + ' mN' : (n * 1e6).toFixed(1) + ' µN';
+const fmtE = n => n >= 1e3 ? (n / 1e3).toFixed(1) + ' kV/m' : n.toFixed(0) + ' V/m';
+function select(c) {
+  selected = c; charges.forEach(styleCharge);
+  $('sel').hidden = !c; if (c) { $('q').value = c.q; $('pin').checked = c.pin; }
+  readout();
+}
+function readout() {
+  if (!selected) return;
+  const c = selected, [E, F] = forceOn(c);
+  $('qv').textContent = (c.q > 0 ? '+' : '') + c.q.toFixed(1) + ' nC';
+  $('pos').textContent = `(${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)})`;
+  $('ev').textContent = fmtE(Math.hypot(...E)); $('fv').textContent = fmtF(Math.hypot(...F));
+}
+
+// ---------- Probeladungen ----------
+function addProbe(x, y, z) {
+  const p = { x, y, z, vx: 0, vy: 0, vz: 0, trail: [] };
+  p.mesh = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+  p.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffe066, depthTest: false, transparent: true }));
+  p.line.renderOrder = 10; p.mesh.renderOrder = 11; p.mesh.material.depthTest = false;
+  scene.add(p.mesh, p.line); probes.push(p);
+}
+function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); }
+function stepProbes(dt) {
+  for (const p of probes) {
+    if (p.dead) continue;
+    for (let s = 0; s < 6; s++) {
+      const e = field(p.x, p.y, p.z), a = 4e-4;          // Probeladung: q/m skaliert, wirkt nicht auf andere
+      p.vx += e[0] * a * dt / 6; p.vy += e[1] * a * dt / 6; p.vz += e[2] * a * dt / 6;
+      const v = Math.hypot(p.vx, p.vy, p.vz); if (v > 6) { p.vx *= 6 / v; p.vy *= 6 / v; p.vz *= 6 / v; }
+      p.x += p.vx * dt / 6; p.y += p.vy * dt / 6; p.z += p.vz * dt / 6;
+    }
+    p.trail.push(p.x, p.y, p.z); if (p.trail.length > 1800) p.trail.splice(0, 3);
+    p.mesh.position.set(p.x, p.y, p.z);
+    p.line.geometry.dispose(); p.line.geometry = new THREE.BufferGeometry(); p.line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p.trail, 3));
+    p.dead = p.dead || Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4 || charges.some(c => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < rad(c.q));
+  }
+  // Angekommene Probeladungen: Spur noch 6 s zeigen, dann entfernen
+  probes = probes.filter(p => { if (p.dead) p.deadT = (p.deadT || 0) + 1; if (p.deadT > 360) { dropProbe(p); return false; } return true; });
+}
+
+// ---------- Bewegung der Ladungen ----------
+function stepCharges(dt) {
+  const acc = charges.map(c => { if (c.pin) return [0, 0, 0]; const [, F] = forceOn(c); return F.map(f => f * 2.5e6 / Math.sqrt(Math.abs(c.q))); });   // Zeitraffer: Masse ~ sqrt|q|
+  charges.forEach((c, i) => {
+    if (c.pin) return;
+    c.vx = (c.vx + acc[i][0] * dt) * .985; c.vy = (c.vy + acc[i][1] * dt) * .985; c.vz = (c.vz + acc[i][2] * dt) * .985;
+    const v = Math.hypot(c.vx, c.vy, c.vz); if (v > 25) { c.vx *= 25 / v; c.vy *= 25 / v; c.vz *= 25 / v; }
+    c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+    for (const k of ['x', 'y', 'z']) if (Math.abs(c[k]) > BOUND - 1) { c[k] = Math.sign(c[k]) * (BOUND - 1); c['v' + k] *= -.4; }
+  });
+  // Kontakt: Kugeln durchdringen sich nicht (unelastisch)
+  for (let i = 0; i < charges.length; i++) for (let j = i + 1; j < charges.length; j++) {
+    const a = charges[i], b = charges[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-3, m = rad(a.q) + rad(b.q);
+    if (d < m) {
+      const nx = dx / d, ny = dy / d, nz = dz / d, o = m - d, wa = a.pin ? 0 : b.pin ? 1 : .5, wb = 1 - wa;
+      if (a.pin && b.pin) continue;
+      a.x -= nx * o * wa; a.y -= ny * o * wa; a.z -= nz * o * wa; b.x += nx * o * wb; b.y += ny * o * wb; b.z += nz * o * wb;
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
+      if (rv < 0) { if (!a.pin) { a.vx += rv * nx * wa * 2; a.vy += rv * ny * wa * 2; a.vz += rv * nz * wa * 2; } if (!b.pin) { b.vx -= rv * nx * wb * 2; b.vy -= rv * ny * wb * 2; b.vz -= rv * nz * wb * 2; } }
+    }
+  }
+  dirty = true;
+}
+
+// ---------- Maus ----------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), dragPlane = new THREE.Plane(), hit = new THREE.Vector3(), off = new THREE.Vector3();
+let drag = null, downAt = null;
+function setPtr(e) { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
+renderer.domElement.addEventListener('pointerdown', e => {
+  setPtr(e); downAt = [e.clientX, e.clientY];
+  if (probeMode && slice.visible) { const h = ray.intersectObject(slice)[0]; if (h) { addProbe(h.point.x, h.point.y, h.point.z); return; } }
+  const h = ray.intersectObjects(charges.map(c => c.mesh))[0];
+  if (h) {
+    const c = h.object.userData.charge; select(c); drag = c; controls.enabled = false;
+    dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tmpV).clone(), h.object.position);
+    ray.ray.intersectPlane(dragPlane, hit); off.copy(hit).sub(h.object.position);
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  setPtr(e);
+  if (drag) {
+    if (ray.ray.intersectPlane(dragPlane, hit)) {
+      const b = BOUND - 1; drag.x = Math.max(-b, Math.min(b, hit.x - off.x)); drag.y = Math.max(-b, Math.min(b, hit.y - off.y)); drag.z = Math.max(-b, Math.min(b, hit.z - off.z));
+      drag.vx = drag.vy = drag.vz = 0; dirty = true;
+    }
+    $('tip').hidden = true; return;
+  }
+  const h = slice.visible && ray.intersectObject(slice)[0];
+  const tip = $('tip');
+  if (h && charges.length) {
+    const p = h.point, E = field(p.x, p.y, p.z);
+    tip.textContent = `φ = ${potential(p.x, p.y, p.z).toFixed(0)} V   |E| = ${fmtE(Math.hypot(...E))}`;
+    tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false;
+  } else tip.hidden = true;
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!drag && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4 && !probeMode) select(null);
+  drag = null; controls.enabled = true;
+});
+renderer.domElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected && e.target.tagName !== 'INPUT') removeCharge(selected); });
+
+// ---------- Bedienfeld ----------
+const presets = {
+  'Dipol': () => { addCharge(-5, 0, 0, 2); addCharge(5, 0, 0, -2); },
+  'Gleichnamig': () => { addCharge(-5, 0, 0, 2); addCharge(5, 0, 0, 2); },
+  'Ungleich stark': () => { addCharge(-4, 0, 0, 4); addCharge(6, 0, 0, -1); },
+  'Quadrupol': () => { addCharge(-5, 0, -5, 2); addCharge(5, 0, -5, -2); addCharge(5, 0, 5, 2); addCharge(-5, 0, 5, -2); },
+  'Kondensator': () => { for (const y of [-4, 0, 4]) for (const z of [-4, 0, 4]) { addCharge(-4, y, z, 1, true); addCharge(4, y, z, -1, true); } },
+  'Tetraeder': () => { addCharge(0, 0, 0, 3, true); const s = 7; [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].forEach(v => addCharge(v[0] * s, v[1] * s, v[2] * s, -0.5)); },
+};
+$('presets').innerHTML = Object.keys(presets).map(n => `<button data-p="${n}">${n}</button>`).join('');
+$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); setRun(false); });
+let addN = 0;
+const addAt = q => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q)); };
+$('addP').onclick = () => addAt(1); $('addM').onclick = () => addAt(-1);
+$('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); dirty = true; };
+$('pin').onchange = e => { if (selected) { selected.pin = e.target.checked; selected.vx = selected.vy = selected.vz = 0; } };
+$('del').onclick = () => selected && removeCharge(selected);
+function setRun(v) { running = v; $('run').classList.toggle('on', v); $('run').textContent = v ? 'Anhalten' : 'Kräfte wirken lassen'; if (!v) charges.forEach(c => { c.vx = c.vy = c.vz = 0; }); }
+$('run').onclick = () => setRun(!running);
+$('probe').onclick = () => { probeMode = !probeMode; $('probe').classList.toggle('on', probeMode); $('probe').textContent = probeMode ? 'Klick auf die Ebene…' : 'Probeladung setzen'; if (probeMode) { $('vSlice').checked = true; slice.visible = true; } };
+$('vLines').onchange = e => { lines.visible = heads.visible = e.target.checked; };
+$('vSlice').onchange = e => { slice.visible = e.target.checked; };
+$('vGrid').onchange = e => { grid.visible = e.target.checked; dirty = true; };
+$('vForce').onchange = () => { dirty = true; };
+const hv = () => { $('hv').textContent = (+$('h').value).toFixed(1) + ' cm'; slice.position.y = +$('h').value; dirty = true; };
+const lv = () => { $('lv').textContent = $('lpn').value; dirty = true; };
+$('h').oninput = hv; $('lpn').oninput = lv; hv(); lv(); grid.visible = false;
+$('fold').onclick = () => $('panel').classList.toggle('min');
+
+// ---------- Schleife ----------
+let last = performance.now(), frame = 0;
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now; frame++;
+  if (running) stepCharges(dt);
+  if (probes.length) stepProbes(dt);
+  if (dirty && (!running || frame % 2 === 0)) {
+    if (lines.visible) buildLines(); if (slice.visible) buildSlice(); if (grid.visible) buildGrid();
+    updateCharges(); readout(); dirty = false;
+  }
+  charges.forEach(c => c.ring.lookAt(camera.position));
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// Zustand über Neuladen hinweg behalten (falls verfügbar)
+const snap = () => ({ charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, pin: c.pin })) });
+window.claude?.hot?.snapshot?.(snap);
+const start = data => {
+  if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin)); else presets['Dipol']();
+  resize(); requestAnimationFrame(loop);
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -66,3 +66,18 @@ der größere effektive Abstand senkt C. Mit feinerem Gitter sinkt die Abweichun
   ist P), freie Ladung div D, gebundene Ladung −div P und die Hüllkugel mit D·n.
 - `examples/step2_capacitance.py`: Was ist Kapazität? Q(U)-Geraden (C als Steigung),
   C über r_a/r_i mit Grenzfall, D und E radial für ε_r = 1 und 3, Konvergenz, Merksätze.
+
+## Feldlabor (interaktive 3D-Simulation)
+
+`web/feldlabor.html`: Punktladungen frei im Raum, mit der Maus verschiebbar. Feldlinien (RK4 entlang E),
+Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Raum, ein Bewegungsmodus
+(Ladungen ziehen sich an bzw. stoßen sich ab) und Probeladungen, die durchs Feld fliegen.
+Werte in SI: |E| in V/m, φ in V, F in N; Abstände in cm, Ladungen in nC.
+
+Lokal starten (three.js kommt vom CDN, daher über einen Server statt als Datei öffnen):
+
+```bash
+python3 -m http.server 8765 --directory web
+```
+
+Dann http://localhost:8765/feldlabor.html öffnen.
