@@ -69,6 +69,8 @@ der größere effektive Abstand senkt C. Mit feinerem Gitter sinkt die Abweichun
 
 ## Feldlabor (interaktive 3D-Simulation)
 
+Online: https://felixvutrinh-creator.github.io/estatik-3d/ (GitHub Pages, wird bei jedem Push auf `web/` neu veröffentlicht).
+
 `web/feldlabor.html`: Punktladungen frei im Raum, mit der Maus verschiebbar. Feldlinien (RK4 entlang E),
 Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Raum, ein Bewegungsmodus
 (Ladungen ziehen sich an bzw. stoßen sich ab) und Probeladungen, die durchs Feld fliegen.
