@@ -9,128 +9,218 @@
 <style>
 /* VOICE everyday learning toy, calm lab at night
    IDEA a dark physics demo bench: charges as glowing beads, field lines like iron filings in light
-   PICTURE the live 3D field itself, full screen, charges draggable
-   COLOUR fixed night palette: ink-black ground, red for +, blue for -, pale field light, mint for forces
+   PICTURE the live 3D field itself, full screen, charges draggable, measuring tools placed in the field
+   COLOUR fixed night palette: ink-black ground, red for +, blue for -, pale field light, mint forces, gold probes
    TYPE Sora 600 for the name, Inter for everything else
-   LAYOUT canvas fills the screen; control panel floats left on laptop, becomes a bottom sheet on phones */
-:root{color-scheme:dark;--bg:#07090f;--panel:rgba(13,17,27,.88);--line:rgba(255,255,255,.09);--ink:#e8ecf4;--mute:#97a1b6;--plus:#ff4b55;--minus:#3c8dff;--force:#6dffb3;--field:#d9ecff}
+   LAYOUT canvas fills the screen; closable panel floats left on laptop, bottom sheet on phones */
+:root{color-scheme:dark;--bg:#07090f;--panel:rgba(13,17,27,.9);--line:rgba(255,255,255,.1);--ink:#e8ecf4;--mute:#9aa4b8;--plus:#ff4b55;--minus:#3c8dff;--force:#6dffb3;--gold:#ffd166;--field:#d9ecff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#panel{position:fixed;left:16px;top:16px;bottom:16px;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;overflow-y:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-h1{font:600 26px/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
-.lead{color:var(--mute);margin:0 0 14px;font-size:14px}
-h2{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 8px}
-.row{display:flex;flex-wrap:wrap;gap:6px}
-button{font:500 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px;cursor:pointer}
+#panel{position:fixed;left:16px;top:16px;bottom:16px;width:316px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;overflow-y:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.nohud #panel,body.nohud #legend,body.nohud #cbar{display:none}
+#open{position:fixed;left:16px;top:16px;display:none;background:var(--panel)}
+body.nohud #open{display:block}
+#close{position:absolute;right:10px;top:10px;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1}
+h1{font:600 26px/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 44px 6px 0}
+.lead{color:var(--mute);margin:0 0 8px;font-size:14px}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--mute)}
+details[open]>summary::after{content:"−"}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+button,select{font:500 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px;cursor:pointer}
+select{width:100%;font-size:15px}
 button:hover{background:rgba(255,255,255,.12)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--field);outline-offset:2px}
-button.on{background:rgba(217,236,255,.16);border-color:rgba(217,236,255,.45)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--field);outline-offset:2px}
+button.on{background:rgba(217,236,255,.16);border-color:rgba(217,236,255,.5)}
 .add-p{color:#fff;background:color-mix(in srgb,var(--plus) 55%,transparent);border-color:var(--plus)}
 .add-m{color:#fff;background:color-mix(in srgb,var(--minus) 55%,transparent);border-color:var(--minus)}
-.play,#probe{flex:1 1 100%}
-label.tg{display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer;font-size:14px}
+.wide{flex:1 1 100%}
+label.tg{display:flex;align-items:center;gap:9px;padding:4px 0;cursor:pointer;font-size:14px}
 label.tg input{width:18px;height:18px;accent-color:#9fd0ff}
 .sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:6px 0;font-size:14px}
 .sl input{grid-column:1/-1;width:100%;accent-color:#9fd0ff;height:28px}
-.sl b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-#sel{margin-top:6px;padding:12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
-#sel[hidden]{display:none}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin-top:6px}
+.sl b,.kv dd{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.card{margin:6px 0 8px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.card[hidden]{display:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin:4px 0 0}
 .kv dt{color:var(--mute)}
-.kv dd{margin:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.hint{color:var(--mute);font-size:13px;margin:14px 0 0}
-#tip{position:fixed;pointer-events:none;background:rgba(7,9,15,.9);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translate(14px,14px)}
+.kv dd{margin:0;text-align:right;font-weight:500}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+.ok{color:var(--force)}
+.gl{display:grid;gap:8px;font-size:13.5px}
+.gl div{padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04)}
+.gl b{display:block}
+.gl span{color:var(--mute)}
+#tip{position:fixed;pointer-events:none;background:rgba(7,9,15,.92);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;white-space:pre;font-variant-numeric:tabular-nums;transform:translate(14px,14px);line-height:1.45}
 #tip[hidden]{display:none}
-#legend{position:fixed;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap}
+#legend{position:fixed;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;max-width:calc(100% - 32px)}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-#fold{display:none}
+#cbar{position:fixed;right:16px;top:16px;width:230px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+#cbar .bar{height:10px;border-radius:5px;margin:6px 0 3px}
+#cbar .ends{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums}
 @media(max-width:700px){
-#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46%;border-radius:16px 16px 0 0;padding-bottom:max(14px,env(safe-area-inset-bottom))}
-#panel.min{max-height:64px;overflow:hidden}
-#fold{display:block;position:absolute;right:12px;top:12px;min-height:36px;padding:6px 10px}
-#legend{top:12px;bottom:auto;right:12px}
+#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#legend{display:none}
+#cbar{top:12px;right:12px;width:190px}
+#open{left:12px;top:12px}
 h1{font-size:22px}}
 </style>
 </head>
 <body>
 <div id="stage"></div>
+<button id="open" aria-label="Menü öffnen">Menü</button>
 <aside id="panel">
-<button id="fold" aria-label="Panel ein- oder ausklappen">Panel</button>
+<button id="close" aria-label="Menü schließen" title="Menü schließen (H)">×</button>
 <h1>Feldlabor</h1>
-<p class="lead">Ziehe die Ladungen durch den Raum. Feldlinien, Potential und Kräfte rechnen live mit, nach dem Coulomb-Gesetz.</p>
+<p class="lead">Ziehe die Ladungen durch den Raum. Feld, Potential, Kräfte und Messwerte rechnen live mit.</p>
 
-<h2>Szene</h2>
+<details open><summary>Szene und Ladungen</summary>
 <div class="row" id="presets"></div>
-
-<h2>Ladung hinzufügen</h2>
-<div class="row">
-<button class="add-p" id="addP">+ positiv</button>
-<button class="add-m" id="addM">− negativ</button>
-</div>
-
-<section id="sel" hidden>
+<div class="row"><button class="add-p" id="addP">+ positiv</button><button class="add-m" id="addM">− negativ</button><button id="addC">Wolke</button></div>
+<section class="card" id="sel" hidden>
 <div class="sl"><span>Ladung q</span><b id="qv"></b><input type="range" id="q" min="-5" max="5" step="0.5"></div>
-<label class="tg"><input type="checkbox" id="pin"> Festhalten (bewegt sich nicht)</label>
+<div class="sl"><span>Ausdehnung R (0 = Punktladung)</span><b id="rv"></b><input type="range" id="R" min="0" max="6" step="0.5"></div>
+<label class="tg"><input type="checkbox" id="pin"> Festhalten</label>
 <dl class="kv">
 <dt>Ort in cm</dt><dd id="pos"></dd>
+<dt>Raumladungsdichte ρ</dt><dd id="rho"></dd>
 <dt>Feld der anderen |E|</dt><dd id="ev"></dd>
 <dt>Kraft |F| = q·E</dt><dd id="fv"></dd>
 </dl>
-<div class="row" style="margin-top:8px"><button id="del">Ladung löschen</button></div>
+<div class="row" style="margin:8px 0 0"><button id="del">Ladung löschen</button></div>
 </section>
+</details>
 
-<h2>Bewegung</h2>
+<details open><summary>Messen</summary>
 <div class="row">
-<button class="play" id="run">Kräfte wirken lassen</button>
-<button id="probe">Probeladung setzen</button>
+<button id="uBtn" class="wide">Spannung U zwischen A und B</button>
+<button id="gBtn" class="wide">Gauß-Hülle (Fluss von D)</button>
 </div>
+<section class="card" id="uCard" hidden>
+<dl class="kv">
+<dt>φ(A)</dt><dd id="uA">–</dd><dt>φ(B)</dt><dd id="uB">–</dd>
+<dt>U = φ(A) − φ(B)</dt><dd id="uU">–</dd>
+<dt>∫ E·ds von A nach B</dt><dd id="uI">–</dd>
+</dl>
+<p class="note" id="uNote">Klicke auf der Ebene erst Punkt A, dann Punkt B.</p>
+</section>
+<section class="card" id="gCard" hidden>
+<div class="sl"><span>Radius der Hülle</span><b id="grv"></b><input type="range" id="gr" min="1" max="16" step="0.5" value="7"></div>
+<dl class="kv">
+<dt>∮ D·dA (Fluss)</dt><dd id="gF">–</dd>
+<dt>eingeschlossene Ladung</dt><dd id="gQ">–</dd>
+<dt>∮ E·dA</dt><dd id="gE">–</dd>
+</dl>
+<p class="note">Hülle ziehen zum Verschieben. Rot: D zeigt hinaus, blau: hinein. Der Fluss ist immer gleich der eingeschlossenen Ladung, egal wie groß die Hülle ist.</p>
+</section>
+<section class="card" id="cCard">
+<b style="font-size:14px">Kapazität</b>
+<dl class="kv" id="cKv"></dl>
+<p class="note" id="cNote"></p>
+</section>
+</details>
 
-<h2>Ansicht</h2>
+<details><summary>Medium</summary>
+<div class="sl"><span>Dielektrikum ε<sub>r</sub></span><b id="ev2"></b><input type="range" id="epsr" min="1" max="10" step="0.5" value="1"></div>
+<p class="note">Höheres ε<sub>r</sub>: E, φ und die Kräfte werden kleiner, D bleibt gleich. Stell die Ebene auf |E| oder |D| und vergleiche.</p>
+</details>
+
+<details><summary>Bewegung</summary>
+<div class="row">
+<button class="wide" id="run">Kräfte wirken lassen</button>
+<button class="wide" id="probe">Probeladung setzen</button>
+</div>
+</details>
+
+<details open><summary>Ansicht</summary>
+<label for="mode" class="note" style="display:block;margin:0 0 4px">Die Ebene zeigt</label>
+<select id="mode">
+<option value="phi">Potential φ mit Äquipotentiallinien</option>
+<option value="E">Elektrische Feldstärke |E|</option>
+<option value="D">Elektrische Flussdichte |D|</option>
+<option value="rho">Raumladungsdichte ρ</option>
+</select>
+<label class="tg" style="margin-top:6px"><input type="checkbox" id="vSlice" checked> Ebene anzeigen</label>
 <label class="tg"><input type="checkbox" id="vLines" checked> Feldlinien</label>
-<label class="tg"><input type="checkbox" id="vSlice" checked> Potential-Ebene mit Äquipotentiallinien</label>
 <label class="tg"><input type="checkbox" id="vForce" checked> Kraftpfeile</label>
 <label class="tg"><input type="checkbox" id="vGrid"> Feldvektoren im Raum</label>
 <div class="sl"><span>Höhe der Ebene</span><b id="hv"></b><input type="range" id="h" min="-12" max="12" step="0.5" value="0"></div>
 <div class="sl"><span>Feldlinien pro nC</span><b id="lv"></b><input type="range" id="lpn" min="2" max="24" step="1" value="10"></div>
+</details>
 
-<p class="hint">Ladung ziehen: verschieben (parallel zum Bildschirm). Leere Fläche ziehen: drehen. Mausrad: zoomen. Entf: ausgewählte Ladung löschen. Abstände in cm, Ladungen in nC.</p>
+<details><summary>Was zeigt was?</summary>
+<div class="gl">
+<div><b>Ladung Q in C</b><span>Quelle von allem. Rote und blaue Kugeln; Wolken haben eine Ausdehnung R.</span></div>
+<div><b>Raumladungsdichte ρ = Q / V in C/m³</b><span>Ladung pro Volumen. Bei einer Wolke gleichmäßig verteilt. Ebene auf ρ stellen.</span></div>
+<div><b>Flussdichte D in C/m²</b><span>Zählt nur freie Ladung: ∮ D·dA = Q. Gauß-Hülle zeigt es. Hängt nicht vom Medium ab.</span></div>
+<div><b>Feldstärke E = D / ε in V/m</b><span>Richtung der Kraft auf +q: Feldlinien und Pfeile. Wird im Dielektrikum kleiner.</span></div>
+<div><b>Potential φ in V</b><span>Höhenlandschaft des Feldes. E zeigt bergab, senkrecht zu den Äquipotentiallinien.</span></div>
+<div><b>Spannung U = φ(A) − φ(B) = ∫ E·ds</b><span>Potentialdifferenz. Werkzeug „Spannung“: beide Wege liefern denselben Wert.</span></div>
+<div><b>Kapazität C = Q / U in F</b><span>Ladung pro Volt. Nur von Geometrie und ε abhängig. Szene „Dipol“ wählen.</span></div>
+</div>
+</details>
+<p class="note">Ladung ziehen: verschieben. Leere Fläche ziehen: drehen. Mausrad: zoomen. Entf: Ladung löschen. H: Menü ein/aus. Abstände in cm, Ladungen in nC.</p>
 </aside>
-<div id="legend"><span><i style="background:var(--plus)"></i>positiv</span><span><i style="background:var(--minus)"></i>negativ</span><span><i style="background:var(--force)"></i>Kraft</span><span><i style="background:#ffe066"></i>Probeladung</span></div>
+<div id="cbar"><span id="cbT"></span><div class="bar" id="cbB"></div><div class="ends"><span id="cb0"></span><span id="cb1"></span></div></div>
+<div id="legend"><span><i style="background:var(--plus)"></i>positiv</span><span><i style="background:var(--minus)"></i>negativ</span><span><i style="background:var(--force)"></i>Kraft</span><span><i style="background:var(--gold)"></i>Probeladung</span></div>
 <div id="tip" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-// ---------- Physik (Einheiten: Länge cm, Ladung nC) ----------
-const KE = 89875.5;   // |E| in V/m = KE * q[nC] / r[cm]^2
-const KP = 898.755;   // phi in V  = KP * q[nC] / r[cm]
-const BOUND = 22;     // Simulationsraum: Würfel ±BOUND cm
+// ---------- Physik (Länge cm, Ladung nC; Ausgaben in SI) ----------
+const KE = 89875.5;    // |E| in V/m = KE * q[nC] / r[cm]^2   (Vakuum)
+const KP = 898.755;    // phi in V   = KP * q[nC] / r[cm]     (Vakuum)
+const EPS0 = 8.8541878e-12;
+const BOUND = 22;
+const A_COND = 1;      // Radius der Leiterkugeln für die Kapazität in cm
 const $ = id => document.getElementById(id);
 const rad = q => 0.55 + 0.22 * Math.sqrt(Math.abs(q));
-
-let charges = [];     // {x,y,z,q,vx,vy,vz,pin,mesh,arrow}
-let probes = [];      // {x,y,z,vx,vy,vz,trail:[],line,mesh}
-let selected = null, running = false, probeMode = false, dirty = true;
+let EPSR = 1;
+let charges = [], probes = [];
+let selected = null, running = false, dirty = true, tool = null;   // tool: 'probe' | 'u' | null
 
 function field(x, y, z, skip) {
   let ex = 0, ey = 0, ez = 0;
   for (const c of charges) {
     if (c === skip) continue;
-    const dx = x - c.x, dy = y - c.y, dz = z - c.z;
-    const r2 = Math.max(dx * dx + dy * dy + dz * dz, 0.04), f = KE * c.q / (r2 * Math.sqrt(r2));
+    const dx = x - c.x, dy = y - c.y, dz = z - c.z, r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2);
+    // Wolke: innen E ~ r (Gauß), außen wie Punktladung
+    const f = c.R > 0 && r < c.R ? KE * c.q / c.R ** 3 : KE * c.q / (Math.max(r2, 0.04) * Math.max(r, 0.2));
     ex += f * dx; ey += f * dy; ez += f * dz;
   }
-  return [ex, ey, ez];
+  return [ex / EPSR, ey / EPSR, ez / EPSR];
 }
 function potential(x, y, z) {
   let p = 0;
-  for (const c of charges) p += KP * c.q / Math.max(Math.hypot(x - c.x, y - c.y, z - c.z), 0.3);
-  return p;
+  for (const c of charges) {
+    const r = Math.hypot(x - c.x, y - c.y, z - c.z);
+    p += c.R > 0 && r < c.R ? KP * c.q * (3 * c.R ** 2 - r * r) / (2 * c.R ** 3) : KP * c.q / Math.max(r, 0.3);
+  }
+  return p / EPSR;
 }
+function rhoAt(x, y, z) {        // C/m^3
+  let s = 0;
+  for (const c of charges) if (c.R > 0 && Math.hypot(x - c.x, y - c.y, z - c.z) < c.R) s += rhoOf(c);
+  return s;
+}
+const rhoOf = c => c.R > 0 ? c.q * 1e-9 / (4 / 3 * Math.PI * (c.R * 0.01) ** 3) : Infinity;
+const Dfrom = E => E.map(v => v * EPS0 * EPSR);   // C/m^2
+
+// ---------- Formatierung ----------
+const si = (v, unit, digits = 2) => {
+  const a = Math.abs(v); if (!isFinite(v)) return '∞';
+  const P = [[1e-12, 'p'], [1e-9, 'n'], [1e-6, 'µ'], [1e-3, 'm'], [1, ''], [1e3, 'k'], [1e6, 'M']];
+  let p = P[0]; for (const q of P) if (a >= q[0] * 0.9999) p = q;
+  if (a === 0) p = [1, ''];
+  return (v / p[0]).toFixed(digits) + ' ' + p[1] + unit;
+};
 
 // ---------- Szene ----------
 const stage = $('stage');
@@ -139,29 +229,26 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07090f);
-scene.fog = new THREE.Fog(0x07090f, 45, 90);
+scene.fog = new THREE.Fog(0x07090f, 50, 100);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 camera.position.set(22, 18, 30);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.maxDistance = 80; controls.minDistance = 6;
+controls.enableDamping = true; controls.maxDistance = 85; controls.minDistance = 6;
 scene.add(new THREE.AmbientLight(0xffffff, 0.45));
 const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(10, 20, 14); scene.add(sun);
-const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * BOUND, 2 * BOUND, 2 * BOUND)),
-  new THREE.LineBasicMaterial({ color: 0x2a3245 }));
-scene.add(box);
+scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * BOUND, 2 * BOUND, 2 * BOUND)), new THREE.LineBasicMaterial({ color: 0x2a3245 })));
+const UP = new THREE.Vector3(0, 1, 0), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
+  const w = stage.clientWidth, h = stage.clientHeight, narrow = w < 700 && !document.body.classList.contains('nohud');
   renderer.setSize(w, h, false); camera.aspect = w / h;
-  // Auf dem Handy liegt unten das Panel: Bild nach oben verschieben
-  if (w < 700) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else camera.clearViewOffset();
+  if (narrow) camera.setViewOffset(w, h, 0, h * 0.22, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
-  // Auf schmalen Bildschirmen etwas weiter weg
   if (w < 700 && camera.position.length() < 45) camera.position.setLength(48);
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
 
-// Ladungen
+// ---------- Ladungen ----------
 const sphereGeo = new THREE.SphereGeometry(1, 32, 20);
 const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -169,16 +256,6 @@ const glowTex = (() => {
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 })();
-function addCharge(x, y, z, q, pin = false) {
-  const c = { x, y, z, q, vx: 0, vy: 0, vz: 0, pin };
-  c.mesh = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({ roughness: .35, metalness: .1 }));
-  c.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  c.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  c.arrow = makeArrow();
-  c.mesh.userData.charge = c;
-  scene.add(c.mesh, c.glow, c.ring, c.arrow);
-  charges.push(c); styleCharge(c); dirty = true; return c;
-}
 const arrowMat = new THREE.MeshStandardMaterial({ color: 0x6dffb3, emissive: 0x1f7a4f, roughness: .5 });
 const shaftGeo = new THREE.CylinderGeometry(0.11, 0.11, 1, 10); shaftGeo.translate(0, 0.5, 0);
 const tipGeo = new THREE.ConeGeometry(0.34, 0.9, 14); tipGeo.translate(0, 0.45, 0);
@@ -190,38 +267,49 @@ function setArrow(a, pos, dir, len) {
   a.position.copy(pos); a.quaternion.setFromUnitVectors(UP, dir);
   a.userData.shaft.scale.set(1, Math.max(len - 0.9, 0.01), 1); a.userData.tip.position.y = Math.max(len - 0.9, 0.01);
 }
+function addCharge(x, y, z, q, pin = false, R = 0) {
+  const c = { x, y, z, q, R, vx: 0, vy: 0, vz: 0, pin };
+  c.mesh = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({ roughness: .35, metalness: .1 }));
+  c.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  c.cloud = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({ transparent: true, opacity: .22, depthWrite: false, roughness: 1 }));
+  c.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  c.arrow = makeArrow();
+  c.mesh.userData.charge = c; c.cloud.userData.charge = c;
+  scene.add(c.mesh, c.glow, c.cloud, c.ring, c.arrow);
+  charges.push(c); styleCharge(c); dirty = true; return c;
+}
 function styleCharge(c) {
-  const col = new THREE.Color(c.q > 0 ? 0xff4b55 : 0x3c8dff), r = rad(c.q);
+  const col = new THREE.Color(c.q > 0 ? 0xff4b55 : 0x3c8dff), r = c.R > 0 ? 0.45 : rad(c.q);
   c.mesh.material.color.copy(col); c.mesh.material.emissive = col.clone().multiplyScalar(.35);
-  c.mesh.scale.setScalar(r); c.glow.material.color.copy(col); c.glow.scale.setScalar(r * 5);
-  c.ring.scale.setScalar(r); c.ring.visible = c === selected;
+  c.mesh.scale.setScalar(r); c.glow.material.color.copy(col); c.glow.scale.setScalar((c.R > 0 ? c.R * 1.6 : r * 5));
+  c.cloud.visible = c.R > 0; c.cloud.scale.setScalar(Math.max(c.R, 0.01)); c.cloud.material.color.copy(col);
+  c.ring.scale.setScalar(Math.max(r, c.R * 0.75)); c.ring.visible = c === selected;
 }
 function removeCharge(c) {
-  scene.remove(c.mesh, c.glow, c.ring, c.arrow); c.mesh.material.dispose();
+  scene.remove(c.mesh, c.glow, c.cloud, c.ring, c.arrow); c.mesh.material.dispose(); c.cloud.material.dispose();
   charges = charges.filter(o => o !== c); if (selected === c) select(null); dirty = true;
 }
 function clearAll() { [...charges].forEach(removeCharge); probes.forEach(dropProbe); probes = []; }
+const hitR = c => Math.max(rad(c.q), c.R > 0 ? 0.45 : 0);
 
 // ---------- Feldlinien ----------
-const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 });
-const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat); scene.add(lines);
+const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 })); scene.add(lines);
 const coneGeo = new THREE.ConeGeometry(0.22, 0.6, 10); coneGeo.translate(0, 0.3, 0);
 const heads = new THREE.InstancedMesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xd9ecff }), 3000); scene.add(heads);
-const UP = new THREE.Vector3(0, 1, 0), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-
-function trace(c, dir, sign, pos, col) {
-  let x = c.x + dir[0] * rad(c.q) * 1.05, y = c.y + dir[1] * rad(c.q) * 1.05, z = c.z + dir[2] * rad(c.q) * 1.05;
+function trace(c, dir, sign) {
+  const r0 = (c.R > 0 ? 0.5 : rad(c.q)) * 1.05;
+  let x = c.x + dir[0] * r0, y = c.y + dir[1] * r0, z = c.z + dir[2] * r0;
   const pts = [[x, y, z]]; let end = null;
   const f = (x, y, z) => { const e = field(x, y, z); const m = Math.hypot(e[0], e[1], e[2]) || 1; return [sign * e[0] / m, sign * e[1] / m, sign * e[2] / m, m]; };
   for (let i = 0; i < 1600; i++) {
     let dmin = 1e9;
-    for (const o of charges) { const d = Math.hypot(x - o.x, y - o.y, z - o.z); if (o !== c && d < rad(o.q)) { end = o; break; } dmin = Math.min(dmin, d); }
+    for (const o of charges) { const d = Math.hypot(x - o.x, y - o.y, z - o.z); if (o !== c && d < hitR(o)) { end = o; break; } dmin = Math.min(dmin, d); }
     if (end || Math.abs(x) > BOUND || Math.abs(y) > BOUND || Math.abs(z) > BOUND) break;
     const h = Math.min(Math.max(0.12 * dmin, 0.04), 0.6);
     const k1 = f(x, y, z), k2 = f(x + h / 2 * k1[0], y + h / 2 * k1[1], z + h / 2 * k1[2]);
     const k3 = f(x + h / 2 * k2[0], y + h / 2 * k2[1], z + h / 2 * k2[2]), k4 = f(x + h * k3[0], y + h * k3[1], z + h * k3[2]);
     x += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); z += h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
-    pts.push([x, y, z, k1[3]]);
+    pts.push([x, y, z, k1[3] * EPSR]);
   }
   return { pts, end };
 }
@@ -231,13 +319,11 @@ function fib(n, seed) {
   return out;
 }
 function buildLines() {
-  const pos = [], col = [], lpn = +$('lpn').value; let nh = 0;
-  const ended = new Map();
+  const pos = [], col = [], lpn = +$('lpn').value, ended = new Map(); let nh = 0;
   const emit = (L, sign) => {
     const p = L.pts; if (p.length < 3) return;
     for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1], b = p[i], m = b[3] || 1e3;
-      const t = Math.min(Math.max((Math.log10(m) - 2) / 3.5, 0), 1);
+      const a = p[i - 1], b = p[i], t = Math.min(Math.max((Math.log10(b[3] || 1e3) - 2) / 3.5, 0), 1);
       const cr = .35 + .65 * t, cg = .5 + .45 * t, cb = .75 + .25 * t;
       pos.push(a[0], a[1], a[2], b[0], b[1], b[2]); col.push(cr, cg, cb, cr, cg, cb);
     }
@@ -248,7 +334,6 @@ function buildLines() {
     }
   };
   charges.forEach((c, k) => { if (c.q > 0) fib(Math.round(lpn * c.q), k * 1.7).forEach(d => { const L = trace(c, d, 1); if (L.end) ended.set(L.end, (ended.get(L.end) || 0) + 1); emit(L, 1); }); });
-  // Negative Ladungen: nur die Linien ergänzen, die nicht schon von positiven Ladungen ankommen
   charges.forEach((c, k) => { if (c.q < 0) { const need = Math.round(lpn * -c.q) - (ended.get(c) || 0); if (need > 0) fib(need, k * 2.3).forEach(d => emit(trace(c, d, -1), -1)); } });
   lines.geometry.dispose();
   const g = new THREE.BufferGeometry();
@@ -256,34 +341,66 @@ function buildLines() {
   lines.geometry = g; heads.count = nh; heads.instanceMatrix.needsUpdate = true;
 }
 
-// ---------- Potential-Ebene ----------
-const RES = 320, SL = 2 * BOUND;
+// ---------- Ebene: φ, |E|, |D|, ρ ----------
+const RES = 300, SL = 2 * BOUND;
 const cvs = document.createElement('canvas'); cvs.width = cvs.height = RES;
 const ctx = cvs.getContext('2d'), img = ctx.createImageData(RES, RES);
 const sliceTex = new THREE.CanvasTexture(cvs);
 const slice = new THREE.Mesh(new THREE.PlaneGeometry(SL, SL), new THREE.MeshBasicMaterial({ map: sliceTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
 slice.rotation.x = -Math.PI / 2; scene.add(slice);
-const lev = new Float32Array(RES * RES), pot = new Float32Array(RES * RES);
+const val = new Float32Array(RES * RES), lev = new Int32Array(RES * RES);
+const HEAT = [[8, 10, 40], [70, 20, 110], [180, 50, 90], [250, 130, 40], [255, 240, 160]];
+const heat = t => { const s = t * (HEAT.length - 1), i = Math.min(Math.floor(s), HEAT.length - 2), f = s - i; return HEAT[i].map((v, k) => v + (HEAT[i + 1][k] - v) * f); };
+const MODES = {
+  phi: { title: 'Potential φ', lo: '−', hi: '+', unit: 'V' },
+  E: { title: 'Feldstärke |E|, log', unit: 'V/m', a: 1, b: 5.5 },
+  D: { title: 'Flussdichte |D|, log', unit: 'C/m²', a: -10, b: -5.5 },
+  rho: { title: 'Raumladungsdichte ρ', unit: 'C/m³' },
+};
+let rhoMax = 1;
+function colorbar() {
+  const m = $('mode').value, M = MODES[m];
+  $('cbT').textContent = 'Ebene: ' + M.title;
+  if (m === 'phi' || m === 'rho') {
+    $('cbB').style.background = 'linear-gradient(90deg,#3c5cff,#20263a 50%,#ff4b55)';
+    const s = m === 'phi' ? 400 / EPSR : rhoMax;
+    $('cb0').textContent = si(-s, M.unit, 0); $('cb1').textContent = '+' + si(s, M.unit, 0);
+  } else {
+    $('cbB').style.background = 'linear-gradient(90deg,' + HEAT.map(c => `rgb(${c})`).join(',') + ')';
+    $('cb0').textContent = si(10 ** M.a, M.unit, 0); $('cb1').textContent = si(10 ** M.b, M.unit, 0);
+  }
+}
 function buildSlice() {
-  const y = slice.position.y, d = img.data;
+  const y = slice.position.y, d = img.data, m = $('mode').value;
+  rhoMax = Math.max(1e-9, ...charges.filter(c => c.R > 0).map(c => Math.abs(rhoOf(c))));
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const x = -BOUND + (i + .5) * SL / RES, z = -BOUND + (j + .5) * SL / RES, n = j * RES + i;
-    pot[n] = potential(x, y, z); lev[n] = Math.floor(Math.asinh(pot[n] / 40) * 2);   // Stufen für Äquipotentiallinien
+    if (m === 'phi') { val[n] = potential(x, y, z); lev[n] = Math.floor(Math.asinh(val[n] * EPSR / 40) * 2); }
+    else if (m === 'rho') val[n] = rhoAt(x, y, z);
+    else { const e = field(x, y, z), a = Math.hypot(...e); val[n] = m === 'E' ? a : a * EPS0 * EPSR; }
   }
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
-    const n = j * RES + i, k = n * 4, p = pot[n], t = Math.tanh(p / 400);
-    const iso = (i + 1 < RES && lev[n + 1] !== lev[n]) || (j + 1 < RES && lev[n + RES] !== lev[n]);
-    if (iso) { d[k] = t > 0 ? 255 : 190; d[k + 1] = 200; d[k + 2] = t < 0 ? 255 : 190; d[k + 3] = 210; continue; }
-    d[k] = t > 0 ? 255 : 40 + 50 * (1 + t); d[k + 1] = 60 + 40 * (1 - Math.abs(t)); d[k + 2] = t < 0 ? 255 : 80 + 50 * (1 - t);
-    d[k + 3] = 18 + 120 * Math.abs(t);
+    const n = j * RES + i, k = n * 4, v = val[n];
+    if (m === 'phi') {
+      const t = Math.tanh(v * EPSR / 400);
+      const iso = (i + 1 < RES && lev[n + 1] !== lev[n]) || (j + 1 < RES && lev[n + RES] !== lev[n]);
+      if (iso) { d[k] = t > 0 ? 255 : 190; d[k + 1] = 200; d[k + 2] = t < 0 ? 255 : 190; d[k + 3] = 210; continue; }
+      d[k] = t > 0 ? 255 : 40 + 50 * (1 + t); d[k + 1] = 60 + 40 * (1 - Math.abs(t)); d[k + 2] = t < 0 ? 255 : 80 + 50 * (1 - t); d[k + 3] = 18 + 120 * Math.abs(t);
+    } else if (m === 'rho') {
+      const t = v / rhoMax;
+      d[k] = t > 0 ? 255 : 60; d[k + 1] = 80; d[k + 2] = t < 0 ? 255 : 90; d[k + 3] = v === 0 ? 10 : 70 + 150 * Math.abs(t);
+    } else {
+      const M = MODES[m], t = Math.min(Math.max((Math.log10(v || 1e-20) - M.a) / (M.b - M.a), 0), 1), c = heat(t);
+      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 40 + 200 * t;
+    }
   }
-  ctx.putImageData(img, 0, 0); sliceTex.needsUpdate = true;
+  ctx.putImageData(img, 0, 0); sliceTex.needsUpdate = true; colorbar();
 }
 
 // ---------- Feldvektoren im Raum ----------
 const gridPts = []; for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) for (let k = -3; k <= 3; k++) gridPts.push([i * 6, j * 6, k * 6]);
 const gcone = new THREE.ConeGeometry(0.18, 1, 8); gcone.translate(0, 0.5, 0);
-const grid = new THREE.InstancedMesh(gcone, new THREE.MeshBasicMaterial({ color: 0x9fb4d6 }), gridPts.length); scene.add(grid);
+const grid = new THREE.InstancedMesh(gcone, new THREE.MeshBasicMaterial({ color: 0x9fb4d6 }), gridPts.length); scene.add(grid); grid.visible = false;
 function buildGrid() {
   gridPts.forEach((p, n) => {
     const e = field(p[0], p[1], p[2]), m = Math.hypot(e[0], e[1], e[2]);
@@ -298,47 +415,125 @@ function buildGrid() {
 function forceOn(c) { const e = field(c.x, c.y, c.z, c); return [e, e.map(v => v * c.q * 1e-9)]; }
 function updateCharges() {
   for (const c of charges) {
-    c.mesh.position.set(c.x, c.y, c.z); c.glow.position.copy(c.mesh.position); c.ring.position.copy(c.mesh.position);
-    c.ring.lookAt(camera.position);
+    for (const o of [c.mesh, c.glow, c.cloud, c.ring]) o.position.set(c.x, c.y, c.z);
     const [, F] = forceOn(c), m = Math.hypot(...F);
     c.arrow.visible = $('vForce').checked && m > 0 && charges.length > 1;
-    if (c.arrow.visible) {
-      const len = rad(c.q) + 1.5 + 3 * Math.log10(1 + m / 1e-6);
-      setArrow(c.arrow, c.mesh.position, tmpV.set(...F).normalize(), len);
-    }
+    if (c.arrow.visible) setArrow(c.arrow, c.mesh.position, tmpV.set(...F).normalize(), Math.max(rad(c.q), c.R) + 1.5 + 3 * Math.log10(1 + m / 1e-6));
   }
 }
 
-// ---------- Auswahl & Anzeige ----------
-const fmtF = n => n >= 1e-3 ? (n * 1e3).toFixed(2) + ' mN' : (n * 1e6).toFixed(1) + ' µN';
-const fmtE = n => n >= 1e3 ? (n / 1e3).toFixed(1) + ' kV/m' : n.toFixed(0) + ' V/m';
+// ---------- Gauß-Hülle ----------
+const gGeo = new THREE.SphereGeometry(1, 48, 32);
+gGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(gGeo.attributes.position.count * 3), 3));
+const gauss = new THREE.Mesh(gGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false }));
+const gWire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(1, 16, 10)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .12 }));
+gauss.add(gWire); gauss.visible = false; gauss.position.set(-5, 0, 0); scene.add(gauss);
+// Quadraturpunkte auf der Hülle
+const GQ = fib(2500, 0.3);
+// Anteil einer homogenen Kugel (Radius b) innerhalb der Hülle (Radius a), Mittelpunktsabstand d: exaktes Linsenvolumen
+function insideFraction(a, b, d) {
+  if (d + b <= a) return 1;
+  if (d >= a + b) return 0;
+  if (d + a <= b) return (a / b) ** 3;
+  const lens = Math.PI * (a + b - d) ** 2 * (d * d + 2 * d * (a + b) - 3 * (a - b) ** 2) / (12 * d);
+  return lens / (4 / 3 * Math.PI * b ** 3);
+}
+function updateGauss() {
+  const R = +$('gr').value, P = gauss.position; gauss.scale.setScalar(R); $('grv').textContent = R.toFixed(1) + ' cm';
+  let flux = 0; const dA = 4 * Math.PI * (R * 0.01) ** 2 / GQ.length;
+  for (const n of GQ) { const E = field(P.x + n[0] * R, P.y + n[1] * R, P.z + n[2] * R); flux += (E[0] * n[0] + E[1] * n[1] + E[2] * n[2]) * dA; }
+  let Qin = 0;
+  for (const c of charges) {
+    const d = Math.hypot(c.x - P.x, c.y - P.y, c.z - P.z);
+    Qin += c.q * (c.R > 0 ? insideFraction(R, c.R, d) : d < R ? 1 : 0);
+  }
+  const fluxD = flux * EPS0 * EPSR;
+  $('gF').textContent = si(fluxD, 'C'); $('gQ').textContent = si(Qin * 1e-9, 'C'); $('gE').textContent = si(flux, 'V·m');
+  // Farbe: D·n auf der Hülle
+  const pa = gGeo.attributes.position, ca = gGeo.attributes.color;
+  for (let i = 0; i < pa.count; i++) {
+    const nx = pa.getX(i), ny = pa.getY(i), nz = pa.getZ(i), E = field(P.x + nx * R, P.y + ny * R, P.z + nz * R);
+    const t = Math.tanh((E[0] * nx + E[1] * ny + E[2] * nz) * EPSR / 2000);
+    ca.setXYZ(i, t > 0 ? 1 : 0.35 + 0.35 * (1 + t), 0.35 + 0.4 * (1 - Math.abs(t)), t < 0 ? 1 : 0.45 + 0.4 * (1 - t));
+  }
+  ca.needsUpdate = true;
+}
+
+// ---------- Spannung A -> B ----------
+const mkPin = (label, color) => {
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 10), new THREE.MeshBasicMaterial({ color }));
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.font = '600 44px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.setScalar(2.2); s.position.y = 1.6;
+  g.add(m, s); g.visible = false; scene.add(g); return g;
+};
+const pinA = mkPin('A', 0xffffff), pinB = mkPin('B', 0xffffff);
+const uLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffd166, dashSize: .6, gapSize: .35, depthTest: false }));
+uLine.renderOrder = 9; uLine.visible = false; scene.add(uLine);
+let uPts = [];
+function updateU() {
+  if (uPts.length < 1) return;
+  const [A, B] = uPts, fA = potential(A.x, A.y, A.z);
+  $('uA').textContent = si(fA, 'V');
+  if (!B) return;
+  const fB = potential(B.x, B.y, B.z); let I = 0; const N = 400;
+  for (let k = 0; k < N; k++) {   // ∫ E·ds entlang der Geraden, Mittelpunktsregel
+    const t = (k + .5) / N, E = field(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, A.z + (B.z - A.z) * t);
+    I += (E[0] * (B.x - A.x) + E[1] * (B.y - A.y) + E[2] * (B.z - A.z)) * 0.01 / N;
+  }
+  $('uB').textContent = si(fB, 'V'); $('uU').textContent = si(fA - fB, 'V'); $('uI').textContent = si(I, 'V');
+  $('uNote').innerHTML = 'Beide Werte stimmen überein: U ist <b>wegunabhängig</b>. Ziehe Ladungen und sieh U mitlaufen. Neu messen: Knopf erneut drücken.';
+}
+
+// ---------- Kapazität ----------
+function updateC() {
+  const kv = $('cKv'), eps = EPS0 * EPSR, a = A_COND * 0.01;
+  const pair = charges.length === 2 && Math.abs(charges[0].q + charges[1].q) < 1e-9 && charges.every(c => c.R === 0);
+  let rows = [], note;
+  if (pair) {
+    const [p, n] = charges[0].q > 0 ? charges : [charges[1], charges[0]];
+    const d = Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z) * 0.01, Q = p.q * 1e-9;
+    const U = 2 * Q / (4 * Math.PI * eps) * (1 / a - 1 / d), C = Q / U;
+    rows = [['Q', si(Q, 'C')], ['Abstand d', (d * 100).toFixed(1) + ' cm'], ['U zwischen den Kugeln', si(U, 'V')], ['C = Q / U', si(C, 'F')]];
+    note = `Zwei Leiterkugeln mit a = ${A_COND} cm. Ändere q: U ändert sich mit, C bleibt gleich. Ändere den Abstand oder ε<sub>r</sub>: dann ändert sich C.`;
+  } else if (selected && selected.R === 0) {
+    const C = 4 * Math.PI * eps * a, Q = selected.q * 1e-9;
+    rows = [['C gegen ∞ = 4πε·a', si(C, 'F')], ['U = Q / C', si(Q / C, 'V')]];
+    note = `Die ausgewählte Ladung als freistehende Leiterkugel (a = ${A_COND} cm). Für einen Kondensator: Szene „Dipol“ (+Q und −Q).`;
+  } else note = 'Szene „Dipol“ wählen (genau +Q und −Q), oder eine Punktladung anklicken.';
+  kv.innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join(''); $('cNote').innerHTML = note;
+}
+
+// ---------- Auswahl ----------
 function select(c) {
   selected = c; charges.forEach(styleCharge);
-  $('sel').hidden = !c; if (c) { $('q').value = c.q; $('pin').checked = c.pin; }
+  $('sel').hidden = !c; if (c) { $('q').value = c.q; $('R').value = c.R; $('pin').checked = c.pin; }
   readout();
 }
 function readout() {
+  updateC();
   if (!selected) return;
   const c = selected, [E, F] = forceOn(c);
   $('qv').textContent = (c.q > 0 ? '+' : '') + c.q.toFixed(1) + ' nC';
+  $('rv').textContent = c.R > 0 ? c.R.toFixed(1) + ' cm' : 'Punkt';
   $('pos').textContent = `(${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)})`;
-  $('ev').textContent = fmtE(Math.hypot(...E)); $('fv').textContent = fmtF(Math.hypot(...F));
+  $('rho').textContent = c.R > 0 ? si(rhoOf(c), 'C/m³') : 'Punktladung (∞)';
+  $('ev').textContent = si(Math.hypot(...E), 'V/m', 1); $('fv').textContent = si(Math.hypot(...F), 'N', 1);
 }
 
 // ---------- Probeladungen ----------
 function addProbe(x, y, z) {
   const p = { x, y, z, vx: 0, vy: 0, vz: 0, trail: [] };
-  p.mesh = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
-  p.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffe066, depthTest: false, transparent: true }));
-  p.line.renderOrder = 10; p.mesh.renderOrder = 11; p.mesh.material.depthTest = false;
-  scene.add(p.mesh, p.line); probes.push(p);
+  p.mesh = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false }));
+  p.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, depthTest: false, transparent: true }));
+  p.line.renderOrder = 10; p.mesh.renderOrder = 11; scene.add(p.mesh, p.line); probes.push(p);
 }
 function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); }
 function stepProbes(dt) {
   for (const p of probes) {
     if (p.dead) continue;
     for (let s = 0; s < 6; s++) {
-      const e = field(p.x, p.y, p.z), a = 4e-4;          // Probeladung: q/m skaliert, wirkt nicht auf andere
+      const e = field(p.x, p.y, p.z), a = 4e-4 * EPSR;
       p.vx += e[0] * a * dt / 6; p.vy += e[1] * a * dt / 6; p.vz += e[2] * a * dt / 6;
       const v = Math.hypot(p.vx, p.vy, p.vz); if (v > 6) { p.vx *= 6 / v; p.vy *= 6 / v; p.vz *= 6 / v; }
       p.x += p.vx * dt / 6; p.y += p.vy * dt / 6; p.z += p.vz * dt / 6;
@@ -346,15 +541,14 @@ function stepProbes(dt) {
     p.trail.push(p.x, p.y, p.z); if (p.trail.length > 1800) p.trail.splice(0, 3);
     p.mesh.position.set(p.x, p.y, p.z);
     p.line.geometry.dispose(); p.line.geometry = new THREE.BufferGeometry(); p.line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p.trail, 3));
-    p.dead = p.dead || Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4 || charges.some(c => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < rad(c.q));
+    p.dead = Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4 || charges.some(c => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < (c.R > 0 ? 0.5 : rad(c.q)));
   }
-  // Angekommene Probeladungen: Spur noch 6 s zeigen, dann entfernen
   probes = probes.filter(p => { if (p.dead) p.deadT = (p.deadT || 0) + 1; if (p.deadT > 360) { dropProbe(p); return false; } return true; });
 }
 
-// ---------- Bewegung der Ladungen ----------
+// ---------- Bewegung ----------
 function stepCharges(dt) {
-  const acc = charges.map(c => { if (c.pin) return [0, 0, 0]; const [, F] = forceOn(c); return F.map(f => f * 2.5e6 / Math.sqrt(Math.abs(c.q))); });   // Zeitraffer: Masse ~ sqrt|q|
+  const acc = charges.map(c => { if (c.pin) return [0, 0, 0]; const [, F] = forceOn(c); return F.map(f => f * 2.5e6 / Math.sqrt(Math.abs(c.q))); });
   charges.forEach((c, i) => {
     if (c.pin) return;
     c.vx = (c.vx + acc[i][0] * dt) * .985; c.vy = (c.vy + acc[i][1] * dt) * .985; c.vz = (c.vz + acc[i][2] * dt) * .985;
@@ -362,12 +556,12 @@ function stepCharges(dt) {
     c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
     for (const k of ['x', 'y', 'z']) if (Math.abs(c[k]) > BOUND - 1) { c[k] = Math.sign(c[k]) * (BOUND - 1); c['v' + k] *= -.4; }
   });
-  // Kontakt: Kugeln durchdringen sich nicht (unelastisch)
   for (let i = 0; i < charges.length; i++) for (let j = i + 1; j < charges.length; j++) {
-    const a = charges[i], b = charges[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-3, m = rad(a.q) + rad(b.q);
+    const a = charges[i], b = charges[j];
+    if (a.pin && b.pin) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-3, m = hitR(a) + hitR(b);
     if (d < m) {
       const nx = dx / d, ny = dy / d, nz = dz / d, o = m - d, wa = a.pin ? 0 : b.pin ? 1 : .5, wb = 1 - wa;
-      if (a.pin && b.pin) continue;
       a.x -= nx * o * wa; a.y -= ny * o * wa; a.z -= nz * o * wa; b.x += nx * o * wb; b.y += ny * o * wb; b.z += nz * o * wb;
       const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
       if (rv < 0) { if (!a.pin) { a.vx += rv * nx * wa * 2; a.vy += rv * ny * wa * 2; a.vz += rv * nz * wa * 2; } if (!b.pin) { b.vx -= rv * nx * wb * 2; b.vy -= rv * ny * wb * 2; b.vz -= rv * nz * wb * 2; } }
@@ -380,40 +574,53 @@ function stepCharges(dt) {
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), dragPlane = new THREE.Plane(), hit = new THREE.Vector3(), off = new THREE.Vector3();
 let drag = null, downAt = null;
 function setPtr(e) { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
+function startDrag(obj, pos, e) {
+  drag = obj; controls.enabled = false;
+  dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tmpV).clone(), pos);
+  ray.ray.intersectPlane(dragPlane, hit); off.copy(hit).sub(pos); renderer.domElement.setPointerCapture(e.pointerId);
+}
 renderer.domElement.addEventListener('pointerdown', e => {
   setPtr(e); downAt = [e.clientX, e.clientY];
-  if (probeMode && slice.visible) { const h = ray.intersectObject(slice)[0]; if (h) { addProbe(h.point.x, h.point.y, h.point.z); return; } }
-  const h = ray.intersectObjects(charges.map(c => c.mesh))[0];
-  if (h) {
-    const c = h.object.userData.charge; select(c); drag = c; controls.enabled = false;
-    dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tmpV).clone(), h.object.position);
-    ray.ray.intersectPlane(dragPlane, hit); off.copy(hit).sub(h.object.position);
-    renderer.domElement.setPointerCapture(e.pointerId);
+  if (tool && slice.visible) {
+    const h = ray.intersectObject(slice)[0];
+    if (h && tool === 'probe') { addProbe(h.point.x, h.point.y, h.point.z); return; }
+    if (h && tool === 'u') {
+      uPts.push(h.point.clone()); (uPts.length === 1 ? pinA : pinB).position.copy(h.point); (uPts.length === 1 ? pinA : pinB).visible = true;
+      if (uPts.length === 2) { uLine.geometry.dispose(); uLine.geometry = new THREE.BufferGeometry().setFromPoints(uPts); uLine.computeLineDistances(); uLine.visible = true; setTool(null); }
+      updateU(); return;
+    }
   }
+  const h = ray.intersectObjects(charges.map(c => c.mesh))[0] || ray.intersectObjects(charges.filter(c => c.R > 0).map(c => c.cloud))[0];
+  if (h) { const c = h.object.userData.charge; select(c); startDrag(c, new THREE.Vector3(c.x, c.y, c.z), e); return; }
+  if (gauss.visible && ray.intersectObject(gauss)[0]) startDrag('gauss', gauss.position.clone(), e);
 });
 renderer.domElement.addEventListener('pointermove', e => {
   setPtr(e);
   if (drag) {
     if (ray.ray.intersectPlane(dragPlane, hit)) {
-      const b = BOUND - 1; drag.x = Math.max(-b, Math.min(b, hit.x - off.x)); drag.y = Math.max(-b, Math.min(b, hit.y - off.y)); drag.z = Math.max(-b, Math.min(b, hit.z - off.z));
-      drag.vx = drag.vy = drag.vz = 0; dirty = true;
+      const b = BOUND - 1, nx = Math.max(-b, Math.min(b, hit.x - off.x)), ny = Math.max(-b, Math.min(b, hit.y - off.y)), nz = Math.max(-b, Math.min(b, hit.z - off.z));
+      if (drag === 'gauss') gauss.position.set(nx, ny, nz); else { drag.x = nx; drag.y = ny; drag.z = nz; drag.vx = drag.vy = drag.vz = 0; }
+      dirty = true;
     }
     $('tip').hidden = true; return;
   }
-  const h = slice.visible && ray.intersectObject(slice)[0];
-  const tip = $('tip');
+  const h = slice.visible && ray.intersectObject(slice)[0], tip = $('tip');
   if (h && charges.length) {
-    const p = h.point, E = field(p.x, p.y, p.z);
-    tip.textContent = `φ = ${potential(p.x, p.y, p.z).toFixed(0)} V   |E| = ${fmtE(Math.hypot(...E))}`;
+    const p = h.point, E = field(p.x, p.y, p.z), Em = Math.hypot(...E);
+    tip.textContent = `φ = ${si(potential(p.x, p.y, p.z), 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * EPS0 * EPSR, 'C/m²', 1)}\nρ = ${si(rhoAt(p.x, p.y, p.z), 'C/m³', 1)}`;
     tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false;
   } else tip.hidden = true;
 });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!drag && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4 && !probeMode) select(null);
+  if (!drag && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4 && !tool) select(null);
   drag = null; controls.enabled = true;
 });
 renderer.domElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
-addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected && e.target.tagName !== 'INPUT') removeCharge(selected); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) removeCharge(selected);
+  if (e.key === 'h' || e.key === 'H') hud(document.body.classList.contains('nohud'));
+});
 
 // ---------- Bedienfeld ----------
 const presets = {
@@ -422,27 +629,42 @@ const presets = {
   'Ungleich stark': () => { addCharge(-4, 0, 0, 4); addCharge(6, 0, 0, -1); },
   'Quadrupol': () => { addCharge(-5, 0, -5, 2); addCharge(5, 0, -5, -2); addCharge(5, 0, 5, 2); addCharge(-5, 0, 5, -2); },
   'Kondensator': () => { for (const y of [-4, 0, 4]) for (const z of [-4, 0, 4]) { addCharge(-4, y, z, 1, true); addCharge(4, y, z, -1, true); } },
+  'Ladungswolke': () => { addCharge(0, 0, 0, 3, true, 5); addCharge(12, 0, 0, -1); },
   'Tetraeder': () => { addCharge(0, 0, 0, 3, true); const s = 7; [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].forEach(v => addCharge(v[0] * s, v[1] * s, v[2] * s, -0.5)); },
 };
 $('presets').innerHTML = Object.keys(presets).map(n => `<button data-p="${n}">${n}</button>`).join('');
-$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); setRun(false); });
+$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); setRun(false); resetU(); });
 let addN = 0;
-const addAt = q => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q)); };
-$('addP').onclick = () => addAt(1); $('addM').onclick = () => addAt(-1);
+const addAt = (q, R = 0) => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q, false, R)); };
+$('addP').onclick = () => addAt(1); $('addM').onclick = () => addAt(-1); $('addC').onclick = () => addAt(2, 4);
 $('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); dirty = true; };
+$('R').oninput = e => { if (!selected) return; selected.R = +e.target.value; styleCharge(selected); dirty = true; };
 $('pin').onchange = e => { if (selected) { selected.pin = e.target.checked; selected.vx = selected.vy = selected.vz = 0; } };
 $('del').onclick = () => selected && removeCharge(selected);
 function setRun(v) { running = v; $('run').classList.toggle('on', v); $('run').textContent = v ? 'Anhalten' : 'Kräfte wirken lassen'; if (!v) charges.forEach(c => { c.vx = c.vy = c.vz = 0; }); }
 $('run').onclick = () => setRun(!running);
-$('probe').onclick = () => { probeMode = !probeMode; $('probe').classList.toggle('on', probeMode); $('probe').textContent = probeMode ? 'Klick auf die Ebene…' : 'Probeladung setzen'; if (probeMode) { $('vSlice').checked = true; slice.visible = true; } };
-$('vLines').onchange = e => { lines.visible = heads.visible = e.target.checked; };
-$('vSlice').onchange = e => { slice.visible = e.target.checked; };
+function setTool(t) {
+  tool = t;
+  $('probe').classList.toggle('on', t === 'probe'); $('probe').textContent = t === 'probe' ? 'Klick auf die Ebene … (erneut: fertig)' : 'Probeladung setzen';
+  $('uBtn').classList.toggle('on', t === 'u');
+  if (t) { $('vSlice').checked = true; slice.visible = true; dirty = true; }
+}
+function resetU() { uPts = []; pinA.visible = pinB.visible = uLine.visible = false; ['uA', 'uB', 'uU', 'uI'].forEach(id => $(id).textContent = '–'); $('uNote').textContent = 'Klicke auf der Ebene erst Punkt A, dann Punkt B.'; }
+$('probe').onclick = () => setTool(tool === 'probe' ? null : 'probe');
+$('uBtn').onclick = () => { resetU(); $('uCard').hidden = false; setTool(tool === 'u' ? null : 'u'); };
+$('gBtn').onclick = () => { gauss.visible = !gauss.visible; $('gCard').hidden = !gauss.visible; $('gBtn').classList.toggle('on', gauss.visible); dirty = true; };
+$('gr').oninput = () => { dirty = true; };
+$('epsr').oninput = () => { EPSR = +$('epsr').value; $('ev2').textContent = EPSR.toFixed(1); dirty = true; };
+$('mode').onchange = () => { dirty = true; };
+$('vLines').onchange = e => { lines.visible = heads.visible = e.target.checked; dirty = true; };
+$('vSlice').onchange = e => { slice.visible = e.target.checked; $('cbar').style.visibility = e.target.checked ? '' : 'hidden'; dirty = true; };
 $('vGrid').onchange = e => { grid.visible = e.target.checked; dirty = true; };
 $('vForce').onchange = () => { dirty = true; };
-const hv = () => { $('hv').textContent = (+$('h').value).toFixed(1) + ' cm'; slice.position.y = +$('h').value; dirty = true; };
-const lv = () => { $('lv').textContent = $('lpn').value; dirty = true; };
-$('h').oninput = hv; $('lpn').oninput = lv; hv(); lv(); grid.visible = false;
-$('fold').onclick = () => $('panel').classList.toggle('min');
+$('h').oninput = () => { $('hv').textContent = (+$('h').value).toFixed(1) + ' cm'; slice.position.y = +$('h').value; dirty = true; };
+$('lpn').oninput = () => { $('lv').textContent = $('lpn').value; dirty = true; };
+$('h').oninput(); $('lpn').oninput(); $('epsr').oninput();
+function hud(show) { document.body.classList.toggle('nohud', !show); resize(); }
+$('close').onclick = () => hud(false); $('open').onclick = () => hud(true);
 
 // ---------- Schleife ----------
 let last = performance.now(), frame = 0;
@@ -451,18 +673,17 @@ function loop(now) {
   if (running) stepCharges(dt);
   if (probes.length) stepProbes(dt);
   if (dirty && (!running || frame % 2 === 0)) {
-    if (lines.visible) buildLines(); if (slice.visible) buildSlice(); if (grid.visible) buildGrid();
-    updateCharges(); readout(); dirty = false;
+    if (lines.visible) buildLines(); if (slice.visible) buildSlice(); if (grid.visible) buildGrid(); if (gauss.visible) updateGauss();
+    updateCharges(); updateU(); readout(); dirty = false;
   }
   charges.forEach(c => c.ring.lookAt(camera.position));
   controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 
-// Zustand über Neuladen hinweg behalten (falls verfügbar)
-const snap = () => ({ charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, pin: c.pin })) });
+const snap = () => ({ charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
 window.claude?.hot?.snapshot?.(snap);
 const start = data => {
-  if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin)); else presets['Dipol']();
+  if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin, c.R || 0)); else presets['Dipol']();
   resize(); requestAnimationFrame(loop);
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

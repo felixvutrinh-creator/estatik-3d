@@ -74,6 +74,14 @@ Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Ra
 (Ladungen ziehen sich an bzw. stoßen sich ab) und Probeladungen, die durchs Feld fliegen.
 Werte in SI: |E| in V/m, φ in V, F in N; Abstände in cm, Ladungen in nC.
 
+Messwerkzeuge:
+- **Spannung U:** zwei Punkte A und B setzen; φ(A) − φ(B) und ∫E·ds entlang der Geraden stimmen überein (wegunabhängig).
+- **Gauß-Hülle:** verschiebbare Kugel, ∮D·dA gegen die eingeschlossene Ladung (bei Ladungswolken über das exakte Linsenvolumen).
+- **Kapazität:** für +Q/−Q als zwei Leiterkugeln (a = 1 cm) C = Q/U; für eine einzelne Ladung C gegen unendlich = 4πε a.
+- **Medium:** ε_r-Regler; E, φ und Kräfte sinken, D bleibt gleich.
+- **Ebene:** zeigt wahlweise φ, |E|, |D| oder die Raumladungsdichte ρ von Ladungswolken.
+- Menü schließbar (× oder Taste H).
+
 Lokal starten (three.js kommt vom CDN, daher über einen Server statt als Datei öffnen):
 
 ```bash
