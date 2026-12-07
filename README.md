@@ -72,8 +72,8 @@ der größere effektive Abstand senkt C. Mit feinerem Gitter sinkt die Abweichun
 Online: https://felixvutrinh-creator.github.io/estatik-3d/ (GitHub Pages, wird bei jedem Push auf `web/` neu veröffentlicht).
 
 `web/feldlabor.html`: Punktladungen frei im Raum, mit der Maus verschiebbar. Feldlinien (RK4 entlang E),
-Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Raum, ein Bewegungsmodus
-(Ladungen ziehen sich an bzw. stoßen sich ab) und Probeladungen, die durchs Feld fliegen.
+Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Raum, Ladungen, die sich
+anziehen bzw. abstoßen, und Probeladungen, die durchs Feld fliegen.
 Werte in SI: |E| in V/m, φ in V, F in N; Abstände in cm, Ladungen in nC.
 
 **Kapitel-Tab:** die Vorlesung 1.1 bis 1.17 als Liste. Ein Klick lädt die passende Szene und zeigt
@@ -88,6 +88,24 @@ in zwei, drei Sätzen, worauf man achten soll, dazu die Kernformeln und einen Vo
 - Formeln-Tab: der ganze Rechenweg Q → D → E → U → C mit eingesetzten Zahlen, plus Energie und Kraft.
 - Gauß-Hülle als Quader, Zylinder oder Kugel: Fluss = eingeschlossene freie Ladung.
 - Ebene zusätzlich als Energiedichte w = ½ E·D.
+
+**Spiegelladung** (Labor → Szene → Spiegelladung): Punktladung q im Abstand a vor einer ebenen Grenze bei x = 0.
+- Metallwand (geerdet): Feld links = q plus Spiegelladung q′ = −q, im Metall φ = 0. Die Wand zeigt die
+  influenzierte Flächenladung σ(ρ) = −q·a / (2π (a² + ρ²)^{3/2}), die Karte die Bildkraft F = −q² / (16π ε₁ a²).
+- Dielektrikum: Raum 1 wie q und q′ = (ε₁ − ε₂)/(ε₁ + ε₂)·q in ε₁, Raum 2 wie q″ = 2ε₂/(ε₁ + ε₂)·q am Ort von q in ε₂.
+  Die Feldlinien liegen in der Ebene durch die Ladung und knicken an der Grenze: tan α₁ / tan α₂ = ε₁ / ε₂.
+  D-Linien laufen alle durch, bei E-Linien ändert sich die Dichte um ε₁/ε₂ (sie enden oder beginnen auf der
+  gebundenen Ladung der Grenze).
+- Bild „Wirklich“, „Ersatz Raum 1“ oder „Ersatz Raum 2“: Im Ersatzbild ist die Hälfte abgedunkelt, in der es nicht gilt.
+- Formeln-Tab: Rechenweg mit Zahlen, dazu α₁ und α₂ an der Grenze unter dem Mauszeiger.
+
+**Bewegung** (Leiste unten rechts, in allen Szenen):
+- ▶ Start / Pause (Leertaste), ↺ Zurück zum Startzustand (Taste R), ⟳ Schleife: Am Ende (Ladungen stoßen
+  zusammen, erreichen Wand oder Rand, Probeladungen sind am Ziel) startet der Ablauf nach 1,2 s von vorn.
+- „Probeladung“: Klick auf die Ebene setzt eine Probeladung und startet den Ablauf. Auch im Kondensator, dort fliegt
+  sie von der + zur −Elektrode.
+- „Ladungen bewegen“ aus: Die Ladungen bleiben stehen, nur die Probeladungen fliegen.
+- Eine Ladung, die man verschiebt, startet nach „Zurück“ und in der Schleife an ihrem neuen Ort.
 
 Messwerkzeuge:
 - **Spannung U:** zwei Punkte A und B setzen; φ(A) − φ(B) und ∫E·ds entlang der Geraden stimmen überein (wegunabhängig).

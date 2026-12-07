@@ -85,7 +85,19 @@ body.wideF #panel{width:400px}
 .chx p{margin:4px 0 8px}
 .chx .m{margin:8px 0;overflow-x:auto;overflow-y:hidden}
 .chx .try{color:var(--mute);font-size:13px}
+.chx .alt{display:block;width:100%;text-align:left;margin:4px 0 8px;font-size:13.5px}
+#anim{position:fixed;right:16px;bottom:62px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#anim button{min-height:36px;padding:6px 10px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#anim .i{display:inline-block;min-width:16px;text-align:center;line-height:1;font-size:17px}
+#anim label.tg{padding:0 6px;font-size:13.5px;white-space:nowrap}
+#aT{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap}
+body.nohud #anim{bottom:16px}
+@media(max-width:1100px){#anim .lbl{display:none}}
 @media(max-width:700px){
+#anim{left:8px;right:8px;bottom:calc(48% + 8px);justify-content:center;max-width:none}
+body.nohud #anim{bottom:12px}
+#aT{display:none}
+#anim.say #aT{display:block;flex:1 1 100%;text-align:center}
 .chx{padding-left:10px}
 body.wideF #panel{width:auto}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
@@ -110,7 +122,7 @@ h1{font-size:22px}}
 <div id="paneLab" hidden>
 
 <details open><summary>Szene</summary>
-<div class="seg"><button id="wQ" class="on">Freie Ladungen</button><button id="wC">Kondensator</button></div>
+<div class="seg"><button id="wQ" class="on">Ladungen</button><button id="wC">Kondensator</button><button id="wI">Spiegelladung</button></div>
 <div id="qCtl">
 <div class="row" id="presets"></div>
 <div class="row"><button class="add-p" id="addP">+ positiv</button><button class="add-m" id="addM">− negativ</button><button id="addC">Wolke</button></div>
@@ -139,6 +151,17 @@ h1{font-size:22px}}
 <div class="sl" id="spw"><span id="spl">Grenze der Schichten</span><b id="spv"></b><input type="range" id="sp" min="0.1" max="0.9" step="0.05" aria-label="Lage der Grenze"></div>
 <div class="seg" id="lineType"><button data-l="E">E-Linien</button><button data-l="D">D-Linien</button></div>
 <section class="card"><dl class="kv" id="capKv"></dl><p class="note" id="capNote"></p></section>
+</div>
+<div id="imgCtl" hidden>
+<div class="seg" id="imgKind"><button data-k="cond">Metallwand</button><button data-k="diel">Dielektrikum</button></div>
+<div class="sl"><span>Ladung q</span><b id="iqv"></b><input type="range" id="iq" min="-5" max="5" step="0.5" aria-label="Ladung q"></div>
+<div class="sl"><span>Abstand a zur Grenze</span><b id="iav"></b><input type="range" id="ia" min="1.5" max="16" step="0.5" aria-label="Abstand a"></div>
+<div class="sl"><span>ε<sub>r1</sub> (Raum 1, bei der Ladung)</span><b id="ie1v"></b><input type="range" id="ie1" min="1" max="10" step="0.5" aria-label="epsilon r 1"></div>
+<div class="sl" id="ie2w"><span>ε<sub>r2</sub> (Raum 2, hinter der Grenze)</span><b id="ie2v"></b><input type="range" id="ie2" min="1" max="10" step="0.5" aria-label="epsilon r 2"></div>
+<p class="note" style="margin:6px 0 4px">Bild</p>
+<div class="seg" id="imgView"><button data-v="real">Wirklich</button><button data-v="v1">Ersatz Raum 1</button><button data-v="v2">Ersatz Raum 2</button></div>
+<div class="seg" id="imgLines"><button data-l="E">E-Linien</button><button data-l="D">D-Linien</button></div>
+<section class="card"><dl class="kv" id="imgKv"></dl><p class="note" id="imgNote"></p></section>
 </div>
 </details>
 
@@ -176,13 +199,6 @@ h1{font-size:22px}}
 <p class="note">Höheres ε<sub>r</sub>: E, φ und die Kräfte werden kleiner, D bleibt gleich. Stell die Ebene auf |E| oder |D| und vergleiche.</p>
 </details>
 
-<details id="dMove"><summary>Bewegung</summary>
-<div class="row">
-<button class="wide" id="run">Kräfte wirken lassen</button>
-<button class="wide" id="probe">Probeladung setzen</button>
-</div>
-</details>
-
 <details open><summary>Ansicht</summary>
 <label for="mode" class="note" style="display:block;margin:0 0 4px">Die Ebene zeigt</label>
 <select id="mode">
@@ -213,7 +229,7 @@ h1{font-size:22px}}
 <div><b>Kapazität C = Q / U in F</b><span>Ladung pro Volt. Nur von Geometrie und ε abhängig. Szene „Dipol“ wählen.</span></div>
 </div>
 </details>
-<p class="note">Ladung ziehen: verschieben. Leere Fläche ziehen: drehen. Mausrad: zoomen. Entf: Ladung löschen. H: Menü ein/aus. Abstände in cm, Ladungen in nC.</p>
+<p class="note">Ladung ziehen: verschieben. Leere Fläche ziehen: drehen. Mausrad: zoomen. Entf: Ladung löschen. Leertaste: Start/Pause, R: zurück zum Start. H: Menü ein/aus. Abstände in cm, Ladungen in nC.</p>
 </div>
 <div id="paneF" hidden>
 <details><summary>Formelsammlung</summary><div class="fs" id="fSheet"></div></details>
@@ -224,6 +240,15 @@ h1{font-size:22px}}
 </aside>
 <div id="cbar"><span id="cbT"></span><div class="bar" id="cbB"></div><div class="ends"><span id="cb0"></span><span id="cb1"></span></div></div>
 <div id="legend"><span><i style="background:var(--plus)"></i>positiv</span><span><i style="background:var(--minus)"></i>negativ</span><span><i style="background:var(--force)"></i>Kraft</span><span><i style="background:var(--gold)"></i>Probeladung</span></div>
+<div id="anim" role="toolbar" aria-label="Bewegung">
+<button id="aPlay" title="Start / Pause (Leertaste)"><span class="i" id="aPlayI">▶&#xFE0E;</span><span class="lbl" id="aPlayL">Start</span></button>
+<button id="aReset" title="Zurück zum Start (R)"><span class="i">↺</span><span class="lbl">Zurück</span></button>
+<button id="aLoop" title="Schleife: Der Ablauf startet am Ende von selbst neu" aria-pressed="false"><span class="i">⟳</span><span class="lbl">Schleife</span></button>
+<button id="aProbe" title="Probeladung setzen: danach auf die Ebene klicken" aria-pressed="false"><span class="i" style="color:var(--gold)">●</span><span class="lbl">Probeladung</span></button>
+<button id="aClear" title="Alle Probeladungen entfernen" aria-label="Probeladungen entfernen" hidden><span class="i">✕</span></button>
+<label class="tg" id="aMoveW" title="Nicht festgehaltene Ladungen folgen den Kräften"><input type="checkbox" id="aMove" checked> Ladungen bewegen</label>
+<span id="aT"></span>
+</div>
 <div id="tip" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -241,13 +266,15 @@ const $ = id => document.getElementById(id);
 const rad = q => 0.55 + 0.22 * Math.sqrt(Math.abs(q));
 let EPSR = 1;
 let charges = [], probes = [];
-let selected = null, running = false, dirty = true, tool = null;   // tool: 'probe' | 'u' | null
-let world = 'q';      // 'q' freie Ladungen, 'cap' Kondensator
+let selected = null, dirty = true, tool = null;   // tool: 'probe' | 'u' | null
+let world = 'q';      // 'q' freie Ladungen, 'cap' Kondensator, 'img' Spiegelladung
+// Animation: on = läuft, t = Zeit seit Start in s, snap = Startzustand für „Zurück“ und Schleife
+const anim = { on: false, loop: false, move: true, t: 0, hold: 0, hit: false, snap: null, msg: '', msgT: 0 };
 
 // Feld und Potential der aktuellen Welt. E in V/m, phi in V (NaN = außerhalb des Modells)
-function field(x, y, z, skip) { return world === 'cap' ? capField(x, y, z) : fieldQ(x, y, z, skip); }
-function potential(x, y, z) { if (world !== 'cap') return potQ(x, y, z); const c = capAt(x, y, z); return c ? c.phi : NaN; }
-function epsAt(x, y, z) { if (world !== 'cap') return EPS0 * EPSR; const c = capAt(x, y, z); return c && isFinite(c.er) ? EPS0 * c.er : EPS0; }   // F/m
+function field(x, y, z, skip) { return world === 'cap' ? capField(x, y, z) : world === 'img' ? fieldImg(x, y, z, skip) : fieldQ(x, y, z, skip); }
+function potential(x, y, z) { if (world === 'img') return potImg(x, y, z); if (world !== 'cap') return potQ(x, y, z); const c = capAt(x, y, z); return c ? c.phi : NaN; }
+function epsAt(x, y, z) { if (world === 'img') return EPS0 * imgEr(x); if (world !== 'cap') return EPS0 * EPSR; const c = capAt(x, y, z); return c && isFinite(c.er) ? EPS0 * c.er : EPS0; }   // F/m
 
 function fieldQ(x, y, z, skip) {
   let ex = 0, ey = 0, ez = 0;
@@ -276,6 +303,38 @@ function rhoAt(x, y, z) {        // C/m^3
 }
 const rhoOf = c => c.R > 0 ? c.q * 1e-9 / (4 / 3 * Math.PI * (c.R * 0.01) ** 3) : Infinity;
 const Dfrom = E => E.map(v => v * EPS0 * EPSR);   // C/m^2
+
+// ---------- Spiegelladung: Grenze bei x = 0, Ladung q in Raum 1 (x < 0) ----------
+// Metallwand (geerdet): q' = −q im Spiegelpunkt, im Metall phi = 0.
+// Dielektrikum: Raum 1 wie q und q' = (e1−e2)/(e1+e2)·q in e1; Raum 2 wie q'' = 2·e2/(e1+e2)·q am Ort von q in e2.
+const IMG_DEF = { kind: 'cond', q: 3, a: 6, e1: 1, e2: 4, view: 'real', lines: 'D' };
+const IMG = { ...IMG_DEF };
+function imgK() { if (IMG.kind === 'cond') return { k1: -1, k2: 0 }; const a = IMG.e1, b = IMG.e2; return { k1: (a - b) / (a + b), k2: 2 * b / (a + b) }; }
+const imgEr = x => IMG.view === 'v1' ? IMG.e1 : IMG.view === 'v2' ? IMG.e2 : x < 0 ? IMG.e1 : IMG.kind === 'cond' ? 1 : IMG.e2;
+// Welches Ersatzbild gilt am Ort x? Bei skip (Kraft auf die Ladung) immer Raum 1.
+const useR1 = (x, view, skip) => skip || view === 'v1' || (view === 'real' && x < 0);
+function addE(o, x, y, z, sx, sy, sz, q, er) {
+  const dx = x - sx, dy = y - sy, dz = z - sz, r2 = dx * dx + dy * dy + dz * dz, f = KE * q / (er * Math.max(r2, 0.04) * Math.max(Math.sqrt(r2), 0.2));
+  o[0] += f * dx; o[1] += f * dy; o[2] += f * dz;
+}
+function fieldImg(x, y, z, skip, view = IMG.view) {
+  const { k1, k2 } = imgK(), o = [0, 0, 0];
+  for (const c of charges) {
+    if (useR1(x, view, skip)) { if (c !== skip) addE(o, x, y, z, c.x, c.y, c.z, c.q, IMG.e1); if (k1) addE(o, x, y, z, -c.x, c.y, c.z, k1 * c.q, IMG.e1); }
+    else if (k2) addE(o, x, y, z, c.x, c.y, c.z, k2 * c.q, IMG.e2);
+  }
+  return o;
+}
+function potImg(x, y, z) {
+  const { k1, k2 } = imgK(); let p = 0;
+  for (const c of charges) {
+    const r1 = Math.max(Math.hypot(x - c.x, y - c.y, z - c.z), 0.3), r2 = Math.max(Math.hypot(x + c.x, y - c.y, z - c.z), 0.3);
+    p += useR1(x, IMG.view) ? KP * (c.q / r1 + k1 * c.q / r2) / IMG.e1 : KP * k2 * c.q / r1 / IMG.e2;
+  }
+  return p;
+}
+const imgInvalid = x => (IMG.view === 'v1' && x > 0) || (IMG.view === 'v2' && x < 0);
+const imgWhere = x => (imgInvalid(x) ? 'Ersatzbild gilt hier nicht · ' : '') + (x < 0 ? `Raum 1, εr = ${fmtE(IMG.e1)}` : IMG.kind === 'cond' ? 'im Metall' : `Raum 2, εr = ${fmtE(IMG.e2)}`);
 
 // ---------- Kondensator: ideal, ohne Randfeld ----------
 // Koordinate s (cm) läuft von der +Elektrode (phi = U) zur −Elektrode (phi = 0).
@@ -477,6 +536,8 @@ function buildLines() {
   setLines(pos, col, nh); heads.material.color.set(0xd9ecff);
 }
 function setLines(pos, col, nh) {
+  // Spiegelladung: Linien liegen in der Ebene, deshalb über ihr zeichnen
+  lines.renderOrder = heads.renderOrder = world === 'img' ? 3 : 0; lines.material.opacity = world === 'img' ? 1 : .85;
   lines.geometry.dispose();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -544,7 +605,7 @@ function buildSlice() {
     if (cap) { const c = capAt(x, y, z); val[n] = !c ? NaN : m === 'phi' ? c.phi : m === 'E' ? c.E : m === 'D' ? c.D : m === 'w' ? .5 * c.E * c.D : 0; }
     else if (m === 'phi') val[n] = potential(x, y, z);
     else if (m === 'rho') val[n] = rhoAt(x, y, z);
-    else { const e = field(x, y, z), a = Math.hypot(...e); val[n] = m === 'E' ? a : m === 'D' ? a * EPS0 * EPSR : .5 * a * a * EPS0 * EPSR; }
+    else { const e = field(x, y, z), a = Math.hypot(...e), eps = world === 'img' ? epsAt(x, y, z) : EPS0 * EPSR; val[n] = m === 'E' ? a : m === 'D' ? a * eps : .5 * a * a * eps; }
     if (m === 'phi') lev[n] = val[n] !== val[n] ? NOL : cap ? Math.floor(val[n] / K.U * 10 + 1e-6) : Math.floor(Math.asinh(val[n] * EPSR / 40) * 2);
   }
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
@@ -566,6 +627,11 @@ function buildSlice() {
       const M = LR, t = Math.min(Math.max((Math.log10(v || 1e-20) - M.a) / (M.b - M.a), 0), 1), c = heat(t);
       d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 40 + 200 * t;
     }
+  }
+  // Ersatzbild: die Hälfte, in der es nicht gilt, abdunkeln
+  if (world === 'img' && IMG.view !== 'real') for (let i = 0; i < RES; i++) {
+    if (!imgInvalid(-BOUND + (i + .5) * SL / RES)) continue;
+    for (let j = 0; j < RES; j++) d[(j * RES + i) * 4 + 3] *= .22;
   }
   ctx.putImageData(img, 0, 0); sliceTex.needsUpdate = true; colorbar();
 }
@@ -592,7 +658,7 @@ function updateCharges() {
     for (const o of [c.mesh, c.glow, c.cloud, c.ring]) o.position.set(c.x, yv, c.z);
     c.cloud.visible = c.R > 0 && !land;
     const [, F] = forceOn(c), m = Math.hypot(...F);
-    c.arrow.visible = $('vForce').checked && m > 0 && charges.length > 1 && !land;
+    c.arrow.visible = $('vForce').checked && m > 0 && (charges.length > 1 || world === 'img') && !land;
     if (c.arrow.visible) setArrow(c.arrow, c.mesh.position, tmpV.set(...F).normalize(), Math.max(rad(c.q), c.R) + 1.5 + 3 * Math.log10(1 + m / 1e-6));
   }
 }
@@ -641,11 +707,12 @@ function clearGroup(g) {
   g.children.slice().forEach(o => { g.remove(o); o.traverse(n => { if (!n.isSprite) n.geometry?.dispose(); if (n.material) { n.material.map?.dispose(); n.material.dispose(); } }); });
 }
 function label(text, color = '#e8ecf4') {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 64; const x = c.getContext('2d');
-  x.font = '600 34px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineWidth = 7; x.strokeStyle = 'rgba(7,9,15,.9)'; x.strokeText(text, 160, 34); x.fillStyle = color; x.fillText(text, 160, 34);
+  const c = document.createElement('canvas'), F = '600 34px Inter, sans-serif'; let x = c.getContext('2d'); x.font = F;
+  const w = Math.max(320, Math.ceil(x.measureText(text).width) + 28); c.width = w; c.height = 64; x = c.getContext('2d');
+  x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 7; x.strokeStyle = 'rgba(7,9,15,.9)'; x.strokeText(text, w / 2, 34); x.fillStyle = color; x.fillText(text, w / 2, 34);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  s.scale.set(6, 1.2, 1); s.renderOrder = 15; return s;
+  s.scale.set(6 * w / 320, 1.2, 1); s.renderOrder = 15; return s;
 }
 // Fläche konstanter Koordinate s (cm); half: null ganz, 0 (z < 0) oder 1 (z ≥ 0)
 function faceGeo(s, half) {
@@ -759,6 +826,143 @@ function gaussCfg(keep) {
   } else { r.min = 1; r.max = 16; r.step = .5; r.value = keep ? old : 7; $('grl').textContent = 'Radius der Hülle'; }
 }
 
+// ---------- Spiegelladung: 3D-Objekte ----------
+const imgGroup = new THREE.Group(); scene.add(imgGroup);
+const SIG = 200, sigCvs = document.createElement('canvas'); sigCvs.width = sigCvs.height = SIG;
+const sigCtx = sigCvs.getContext('2d'), sigImg = sigCtx.createImageData(SIG, SIG);
+let sigTex = null, ghost = null, imgLabels = {};
+const fmtQ = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' nC';
+function buildImg() {
+  clearGroup(imgGroup); imgLabels = {}; ghost = null; sigTex = null;
+  if (world !== 'img') return;
+  const cond = IMG.kind === 'cond', B = BOUND;
+  const box = (x0, x1, col, op) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 2 * B, 2 * B), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, roughness: .5, metalness: cond ? .5 : 0 }));
+    m.position.x = (x0 + x1) / 2; imgGroup.add(m);
+  };
+  if (cond) box(0, B, 0x8fa3c4, .16);
+  else { box(0, B, 0xffd166, .03 + .14 * (1 - 1 / IMG.e2)); if (IMG.e1 > 1) box(-B, 0, 0xffd166, .03 + .14 * (1 - 1 / IMG.e1)); }
+  // Grenzfläche mit Flächenladung: influenziert (Metall) bzw. gebunden (Dielektrikum)
+  sigTex = new THREE.CanvasTexture(sigCvs);
+  const fg = new THREE.PlaneGeometry(2 * B, 2 * B); fg.rotateY(Math.PI / 2);
+  const face = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: sigTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  face.position.x = .02; face.renderOrder = 2; imgGroup.add(face);
+  imgGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(fg), new THREE.LineBasicMaterial({ color: cond ? 0xb8c6e0 : 0xffd166, transparent: true, opacity: .55 })));
+  const tag = (t, col, x) => { const s = label(t, col); s.position.set(x, 6, -15); imgGroup.add(s); };
+  tag(`Raum 1: εr = ${fmtE(IMG.e1)}`, '#ffd166', -6);
+  tag(cond ? 'Metall, geerdet: φ = 0' : `Raum 2: εr = ${fmtE(IMG.e2)}`, cond ? '#c9d6ee' : '#ffd166', 7);
+  ghost = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  imgGroup.add(ghost);
+  updateImgDyn();
+}
+function dynLabel(key, text, color, pos, show) {
+  let s = imgLabels[key];
+  if (!s || s.userData.text !== text) {
+    if (s) { imgGroup.remove(s); s.material.map.dispose(); s.material.dispose(); }
+    s = imgLabels[key] = label(text, color); s.userData.text = text; imgGroup.add(s);
+  }
+  s.position.set(...pos); s.visible = show;
+}
+// Flächenladung auf der Grenze: Betrag ~ a / (a² + ρ²)^(3/2), blau negativ, rot positiv
+function drawSigma(c) {
+  const d = sigImg.data, a = Math.max(-c.x, .1), { k1 } = imgK(), amp = IMG.kind === 'cond' ? 1 : Math.min(1, Math.abs(k1) * 1.4), col = k1 * c.q < 0 ? [60, 141, 255] : [255, 75, 85];
+  for (let j = 0; j < SIG; j++) for (let i = 0; i < SIG; i++) {
+    const y = BOUND - (j + .5) * SL / SIG, z = BOUND - (i + .5) * SL / SIG, t = (a * a / (a * a + (y - c.y) ** 2 + (z - c.z) ** 2)) ** .75, k = (j * SIG + i) * 4;
+    d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255 * Math.min(1, .95 * t) * amp;
+  }
+  sigCtx.putImageData(sigImg, 0, 0); if (sigTex) sigTex.needsUpdate = true;
+}
+// Teile, die mit der Ladung mitlaufen: Spiegelladung, Beschriftungen, Flächenladung, Regler für a
+function updateImgDyn() {
+  const c = charges[0]; if (!c || !ghost) return;
+  IMG.a = -c.x; $('ia').value = IMG.a; $('iav').textContent = IMG.a.toFixed(1) + ' cm';
+  const { k1, k2 } = imgK(), v = IMG.view, qi = k1 * c.q, show = v !== 'v2' && Math.abs(qi) > 1e-6;
+  ghost.position.set(-c.x, c.y, c.z); ghost.scale.setScalar(rad(qi || 1)); ghost.visible = show;
+  ghost.material.color.set(qi > 0 ? 0xff4b55 : 0x3c8dff); ghost.material.opacity = v === 'v1' ? .85 : .22;
+  dynLabel('g', `q′ = ${fmtQ(qi)}` + (v === 'real' ? ' (gedacht)' : ''), v === 'v1' ? '#e8ecf4' : '#9aa4b8', [-c.x, c.y + rad(qi || 1) + 1.4, c.z], show);
+  dynLabel('q', v === 'v2' ? `q″ = ${fmtQ(k2 * c.q)}` : `q = ${fmtQ(c.q)}`, '#e8ecf4', [c.x, c.y + rad(c.q) + 1.4, c.z], true);
+  drawSigma(c);
+}
+// Feldlinien in der Ebene durch die Ladung (y = y_q): Dort bleibt das Feld eben, der Knick an der Grenze ist direkt sichtbar.
+function buildImgLines() {
+  const c = charges[0], pos = [], col = []; let nh = 0;
+  if (!c) { setLines(pos, col, 0); return; }
+  const cond = IMG.kind === 'cond', v = IMG.view, B = BOUND, Y = c.y, { k1, k2 } = imgK(), sg = c.q > 0 ? 1 : -1;
+  const cl = IMG.lines === 'D' && !cond ? [.82, .66, 1] : [.85, .93, 1];
+  heads.material.color.setRGB(...cl);
+  const dimAt = x => imgInvalid(x) ? .28 : 1;
+  const seg = (a, b) => { const f = dimAt((a[0] + b[0]) / 2); pos.push(...a, ...b); col.push(cl[0] * f, cl[1] * f, cl[2] * f, cl[0] * f, cl[1] * f, cl[2] * f); };
+  const head = (p, d) => {   // d: Laufrichtung der Linie; Spitze zeigt in Richtung E
+    if (nh >= 3000 || imgInvalid(p[0])) return;
+    tmpV.set(d[0] * sg, d[1] * sg, d[2] * sg).normalize(); tmpQ.setFromUnitVectors(UP, tmpV); tmpM.compose(new THREE.Vector3(...p), tmpQ, one); heads.setMatrixAt(nh++, tmpM);
+  };
+  const at = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
+  // gerade Linie von p in Richtung d bis zum Rand, an x = 0 geteilt (für das Abdunkeln)
+  const ray = (p, d) => {
+    let t = 1e9; for (let k = 0; k < 3; k++) if (Math.abs(d[k]) > 1e-9) t = Math.min(t, ((d[k] > 0 ? B : -B) - p[k]) / d[k]);
+    if (!(t > 0)) return;
+    const t0 = p[0] < 0 && d[0] > 0 ? -p[0] / d[0] : 0;
+    if (t0 > 0 && t0 < t) { seg(p, at(p, d, t0)); seg(at(p, d, t0), at(p, d, t)); } else seg(p, at(p, d, t));
+    const th = imgInvalid(p[0]) && t0 > 0 ? t0 + Math.min(5, (t - t0) * .5) : Math.min(5, t * .5); head(at(p, d, th), d);
+  };
+  const N = Math.max(6, Math.round(+$('lpn').value * Math.abs(c.q)));
+  if (v === 'v2') {   // Ersatzbild 2: q'' allein, überall e2 → gerade Linien
+    const n = Math.max(6, Math.round(+$('lpn').value * Math.abs(k2 * c.q)));
+    for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (i + .5) / n, d = [Math.cos(a), 0, Math.sin(a)]; ray(at([c.x, Y, c.z], d, rad(c.q) * 1.05), d); }
+    setLines(pos, col, nh); return;
+  }
+  const f = (x, z) => { const e = field(x, Y, z); const m = Math.hypot(e[0], e[2]) || 1; return [sg * e[0] / m, sg * e[2] / m]; };
+  const traceFrom = (sx, sz, a0, stopPlane, sink, r0 = rad(c.q)) => {
+    let x = sx + Math.cos(a0) * r0 * 1.05, z = sz + Math.sin(a0) * r0 * 1.05, cut = null;
+    const pts = [[x, Y, z]];
+    for (let i = 0; i < 1500; i++) {
+      const dq = Math.hypot(x - c.x, z - c.z), di = Math.hypot(x + c.x, z - c.z);
+      if (sink && di < sink) break;
+      if (Math.abs(x) > B || Math.abs(z) > B) break;
+      let h = Math.min(Math.max(.12 * Math.min(dq, di), .04), .5);
+      if (stopPlane) h = Math.min(h, Math.max(.6 * -x, .03));
+      const k1v = f(x, z), k2v = f(x + h / 2 * k1v[0], z + h / 2 * k1v[1]), k3v = f(x + h / 2 * k2v[0], z + h / 2 * k2v[1]), k4v = f(x + h * k3v[0], z + h * k3v[1]);
+      const nx = x + h / 6 * (k1v[0] + 2 * k2v[0] + 2 * k3v[0] + k4v[0]), nz = z + h / 6 * (k1v[1] + 2 * k2v[1] + 2 * k3v[1] + k4v[1]);
+      if (stopPlane && nx >= 0) { const s = -x / (nx - x); cut = [0, Y, z + (nz - z) * s]; pts.push(cut); break; }
+      x = nx; z = nz; pts.push([x, Y, z]);
+    }
+    for (let i = 1; i < pts.length; i++) seg(pts[i - 1], pts[i]);
+    if (pts.length > 12) { const i = Math.floor(pts.length * .4), a = pts[i], b = pts[i + 1]; head(a, [b[0] - a[0], 0, b[2] - a[2]]); }
+    return cut;
+  };
+  const real = v === 'real', sink = !real && k1 * c.q * sg < 0 ? rad(k1 * c.q) : 0, cuts = [];
+  for (let i = 0; i < N; i++) { const cut = traceFrom(c.x, c.z, 2 * Math.PI * (i + .5) / N, real, sink); if (cut) cuts.push(cut); }
+  // Ersatzbild 1 mit gleichnamiger Spiegelladung: auch q' hat eigene Linien (sie bleiben rechts)
+  if (!real && k1 * c.q * sg > 0) { const n = Math.max(3, Math.round(+$('lpn').value * Math.abs(k1 * c.q))); for (let i = 0; i < n; i++) traceFrom(-c.x, c.z, 2 * Math.PI * (i + .5) / n, false, 0, rad(k1 * c.q)); }
+  // Raum 2 (wirklich, Dielektrikum): Linien laufen gerade weiter, als kämen sie von q'' am Ort von q
+  if (real && !cond && cuts.length) {
+    cuts.sort((p, q) => p[2] - q[2]);
+    const out = p => { const dx = p[0] - c.x, dz = p[2] - c.z, m = Math.hypot(dx, dz); return [dx / m, 0, dz / m]; };
+    const fr = IMG.lines === 'E' ? IMG.e1 / IMG.e2 : 1;   // E-Liniendichte springt um e1/e2, D-Linien laufen alle durch
+    if (fr <= 1) cuts.forEach((p, i) => { if (Math.floor((i + 1) * fr + 1e-9) > Math.floor(i * fr + 1e-9)) ray(p, out(p)); });
+    else {
+      cuts.forEach(p => ray(p, out(p)));
+      const n = Math.round(cuts.length * (fr - 1)), a0 = Math.atan2(cuts[0][2] - c.z, -c.x), a1 = Math.atan2(cuts[cuts.length - 1][2] - c.z, -c.x);
+      for (let j = 0; j < n && cuts.length > 1; j++) { const a = a0 + (j + .5) * (a1 - a0) / n, d = [Math.cos(a), 0, Math.sin(a)]; ray(at([c.x, Y, c.z], d, -c.x / d[0]), d); }
+    }
+  }
+  setLines(pos, col, nh);
+}
+function updateImgCard() {
+  const c = charges[0]; if (!c) return;
+  const cond = IMG.kind === 'cond', { k1, k2 } = imgK(), q = c.q * 1e-9, a = -c.x * .01, qp = k1 * q, F = q * qp / (4 * Math.PI * EPS0 * IMG.e1 * (2 * a) ** 2);
+  const rows = [['Spiegelladung q′', si(qp, 'C')]];
+  if (!cond) rows.push(['q″ für Raum 2', si(k2 * q, 'C')]);
+  rows.push([F < 0 ? 'Kraft zur Grenze hin' : 'Kraft von der Grenze weg', si(Math.abs(F), 'N')]);
+  rows.push([cond ? 'σ am Fußpunkt' : 'σ gebunden, Fußpunkt', si(cond ? -q / (2 * Math.PI * a * a) : qp / (2 * Math.PI * IMG.e1 * a * a), 'C/m²')]);
+  if (!cond) rows.push(['D-Fluss nach Raum 2', (100 * IMG.e2 / (IMG.e1 + IMG.e2)).toFixed(0) + ' %'], ['tan α₁ / tan α₂', (IMG.e1 / IMG.e2).toFixed(2) + ' = ε₁/ε₂']);
+  $('imgKv').innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('imgNote').textContent = IMG.view === 'v1' ? `Ersatzbild für Raum 1: ${cond ? 'Wand' : 'Grenze'} weg, dafür q′ im Spiegelpunkt, überall ε₁. Links stimmt das Feld genau mit der Wirklichkeit überein, rechts (dunkel) nicht.`
+    : IMG.view === 'v2' ? 'Ersatzbild für Raum 2: Grenze weg, q″ am Ort von q, überall ε₂. Rechts stimmt das Feld genau, links (dunkel) nicht.'
+    : cond ? 'Auf der Wand sitzt influenzierte Ladung (blau). Alle Feldlinien enden dort, senkrecht auf dem Metall. Links ist das Feld genau das von q und der blassen Spiegelladung q′.'
+    : 'Die Feldlinien knicken an der Grenze ab. In Raum 2 laufen sie gerade, als kämen sie von q″ am Ort von q.' + (IMG.lines === 'E' ? ' E-Linien enden oder beginnen auf der gebundenen Ladung der Grenze.' : ' D-Linien laufen alle durch (D_n stetig).');
+}
+
 // ---------- Spannung A -> B ----------
 const mkPin = (label, color) => {
   const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 10), new THREE.MeshBasicMaterial({ color }));
@@ -858,6 +1062,7 @@ function renderFormulas() {
   const box = $('fLive');
   if (!fTab) return;
   if (world === 'cap') return renderCapFormulas();
+  if (world === 'img') return renderImgFormulas();
   if (!fP || !charges.length) { box.innerHTML = ''; return; }
   const P = fP, eps = EPS0 * EPSR, k4 = '4\\pi\\varepsilon';
   $('pinInfo').textContent = `P = (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)}) cm` + (fPinned ? ' · festgehalten (Klick auf die Ebene: lösen)' : ' · Klick auf die Ebene hält P fest');
@@ -942,6 +1147,42 @@ function renderCapFormulas() {
       : `\\text{${c.where}},\\quad ${t === 'plate' ? `s = ${M(c.s)}\\ (\\text{ab +Platte})` : `r = ${M(c.s)}`}\\\\ \\varphi = ${tv(c.phi, 'V')},\\quad E = ${tv(c.E, 'V/m')},\\quad D = ${tv(c.D, 'C/m²')}\\\\ w = \\tfrac12 E D = ${tv(.5 * c.E * c.D, 'J/m³')}`);
   }
 }
+function renderImgFormulas() {
+  const box = $('fLive'), c = charges[0]; box.innerHTML = '';
+  if (!c) return;
+  const add = (title, src) => box.appendChild(fRow(title, src));
+  const cond = IMG.kind === 'cond', { k1, k2 } = imgK(), q = c.q * 1e-9, a = -c.x * .01, e1 = IMG.e1, e2 = IMG.e2, qp = k1 * q, qpp = k2 * q;
+  const F = q * qp / (4 * Math.PI * EPS0 * e1 * (2 * a) ** 2), M = v => (+v).toFixed(1) + '\\,\\text{cm}', k4 = '4\\pi\\varepsilon_1', deg = r => (r * 180 / Math.PI).toFixed(1);
+  $('pinInfo').textContent = fP ? `P = (${fP.x.toFixed(1)}, ${fP.y.toFixed(1)}, ${fP.z.toFixed(1)}) cm` + (fPinned ? ' · festgehalten (Klick: lösen)' : ' · Klick auf die Ebene hält P fest')
+    : 'Fahre mit der Maus über die Ebene: ganz unten stehen dann die Werte am Punkt P.';
+  add('Anordnung', `q = ${tv(q, 'C')},\\quad a = ${M(-c.x)},\\quad \\varepsilon_{r1} = ${fmtE(e1)}` + (cond ? `,\\quad x > 0:\\ \\text{Metall, geerdet}` : `,\\quad \\varepsilon_{r2} = ${fmtE(e2)}`));
+  if (cond) {
+    add('1. Ersatzbild: Wand weg, dafür Spiegelladung', `q' = -q = ${tv(qp, 'C')}\\quad\\text{im Spiegelpunkt } x = +a,\\ \\text{überall } \\varepsilon_1`);
+    add('2. Randbedingung der Wand ist erfüllt', `\\text{auf der Wand gilt } r_1 = r_2:\\quad \\varphi = \\frac{1}{${k4}}\\Big(\\frac{q}{r_1} - \\frac{q}{r_2}\\Big) = 0`);
+    add('3. Potential und Feld', `x < 0:\\ \\varphi = \\frac{1}{${k4}}\\Big(\\frac{q}{r_1} - \\frac{q}{r_2}\\Big),\\qquad x > 0:\\ \\varphi = 0,\\ E = 0\\\\ \\vec E \\perp \\text{Wand}`);
+    add('4. Influenzierte Ladung auf der Wand', `\\sigma(\\rho) = -D_n = -\\frac{q\\,a}{2\\pi\\,(a^2 + \\rho^2)^{3/2}},\\qquad \\sigma(0) = -\\frac{q}{2\\pi a^2} = ${tv(-q / (2 * Math.PI * a * a), 'C/m²')}\\\\ \\textstyle\\int \\sigma\\,dA = -q`);
+    add('5. Bildkraft', `F = \\frac{q\\,q'}{${k4}\\,(2a)^2} = -\\frac{q^2}{16\\pi\\varepsilon_1 a^2} = ${tv(F, 'N')}\\quad\\text{(Anziehung)}`);
+  } else {
+    add('1. Ansatz: zwei Ersatzbilder', `\\text{Raum 1: } q \\text{ und } q' \\text{ im Spiegelpunkt, überall } \\varepsilon_1\\\\ \\text{Raum 2: } q'' \\text{ am Ort von } q, \\text{ überall } \\varepsilon_2`);
+    add('2. Aus φ, D_n stetig an der Grenze folgt', `q' = \\frac{\\varepsilon_1 - \\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q = ${tv(qp, 'C')},\\qquad q'' = \\frac{2\\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q = ${tv(qpp, 'C')}`);
+    add('3. Potential', `\\varphi_1 = \\frac{1}{${k4}}\\Big(\\frac{q}{r_1} + \\frac{q'}{r_2}\\Big),\\qquad \\varphi_2 = \\frac{q''}{4\\pi\\varepsilon_2\\, r_1}`);
+    // Knick an einem Punkt der Grenze: unter P, sonst im Abstand a vom Fußpunkt
+    const Q = fP ? [0, fP.y, fP.z] : [0, c.y, c.z + Math.max(-c.x, 2)], rho = Math.hypot(Q[1] - c.y, Q[2] - c.z);
+    const E1 = fieldImg(-1e-6, Q[1], Q[2], null, 'real'), E2 = fieldImg(1e-6, Q[1], Q[2], null, 'real');
+    const a1 = Math.atan2(Math.hypot(E1[1], E1[2]), Math.abs(E1[0])), a2 = Math.atan2(Math.hypot(E2[1], E2[2]), Math.abs(E2[0]));
+    add('4. Brechung der Feldlinien (α gegen das Lot)', `\\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2} = ${(e1 / e2).toFixed(3)}`
+      + (rho > .3 ? `\\\\ \\text{Grenze, } \\rho = ${M(rho)} \\text{ vom Fußpunkt: } \\alpha_1 = ${deg(a1)}^\\circ,\\ \\alpha_2 = ${deg(a2)}^\\circ,\\ \\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = ${(Math.tan(a1) / Math.tan(a2)).toFixed(3)}` : `\\\\ \\text{am Fußpunkt steht das Feld senkrecht: kein Knick}`));
+    add('5. Gebundene Ladung auf der Grenze', `\\sigma_b(0) = \\frac{q'}{2\\pi\\varepsilon_{r1} a^2} = ${tv(qp / (2 * Math.PI * e1 * a * a), 'C/m²')}`);
+    add('6. Kraft auf q', `F = \\frac{q\\,q'}{${k4}\\,(2a)^2} = ${tv(F, 'N')}\\quad\\text{(${F < 0 ? 'Anziehung' : F > 0 ? 'Abstoßung' : 'keine Kraft'})}`);
+    add('7. D-Fluss nach Raum 2', `\\frac{\\Psi_2}{q} = \\frac{q''/2}{q} = \\frac{\\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2} = ${(100 * e2 / (e1 + e2)).toFixed(0)}\\,\\%`);
+  }
+  if (fP) {
+    const P = fP, r1 = Math.hypot(P.x - c.x, P.y - c.y, P.z - c.z), r2 = Math.hypot(P.x + c.x, P.y - c.y, P.z - c.z);
+    const ph = potential(P.x, P.y, P.z), Em = Math.hypot(...field(P.x, P.y, P.z)), eps = epsAt(P.x, P.y, P.z);
+    const where = (imgInvalid(P.x) ? '\\text{Ersatzbild gilt hier nicht, }' : '') + (P.x < 0 ? '\\text{Raum 1}' : cond ? '\\text{im Metall}' : '\\text{Raum 2}');
+    add('Am Punkt P' + (IMG.view === 'real' ? '' : ' (im gewählten Ersatzbild)'), `${where},\\quad r_1 = ${M(r1)},\\ r_2 = ${M(r2)}\\\\ \\varphi = ${tv(ph, 'V')},\\quad E = ${tv(Em, 'V/m')},\\quad D = ${tv(Em * eps, 'C/m²')}`);
+  }
+}
 function setFP(P, pin) { if (fPinned && pin === undefined) return; fP = P; if (pin !== undefined) fPinned = pin; fMark.visible = fTab && !!fP; if (fP) fMark.position.set(P.x, land ? slice.position.y + heightOf(potential(P.x, slice.position.y, P.z)) + .1 : P.y + .05, P.z); fDirty = true; }
 let fDirty = false;
 function showTab(name) {
@@ -959,6 +1200,7 @@ function select(c) {
 }
 function readout() {
   if (world === 'cap') { updateCapCard(); return; }
+  if (world === 'img') { updateImgCard(); return; }
   updateC();
   if (!selected) return;
   const c = selected, [E, F] = forceOn(c);
@@ -970,18 +1212,33 @@ function readout() {
 }
 
 // ---------- Probeladungen ----------
-function addProbe(x, y, z) {
-  const p = { x, y, z, vx: 0, vy: 0, vz: 0, trail: [] };
-  p.mesh = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false }));
+const probeGeo = new THREE.SphereGeometry(.42, 14, 10);
+// quiet: beim Zurücksetzen neu erzeugt, nicht vom Benutzer gesetzt
+function addProbe(x, y, z, quiet) {
+  const p = { x, y, z, x0: x, y0: y, z0: z, vx: 0, vy: 0, vz: 0, trail: [] };
+  p.mesh = new THREE.Mesh(probeGeo, new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false }));
+  p.mesh.position.set(x, land ? slice.position.y + heightOf(potential(x, slice.position.y, z)) + 0.35 : y, z);
   p.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, depthTest: false, transparent: true }));
   p.line.renderOrder = 10; p.mesh.renderOrder = 11; scene.add(p.mesh, p.line); probes.push(p);
+  if (!quiet) { if (anim.snap) anim.snap.pr.push([x, y, z]); if (!anim.on) play(true); syncAnim(); }
 }
-function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); }
+function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); p.mesh.material.dispose(); p.line.material.dispose(); }
+// Probeladung ist am Ziel: in einer Ladung, einer Elektrode, im Metall oder weit draußen
+function probeDone(p) {
+  if (Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4) return true;
+  if (world === 'cap') { const c = capAt(p.x, p.y, p.z); return !c || c.s < K.s0 || c.s > K.s1 || !isFinite(c.er); }
+  if (world === 'img') {
+    const c = charges[0], k1 = imgK().k1;
+    if (IMG.view === 'real' && IMG.kind === 'cond' && p.x >= 0) return true;
+    if (c && IMG.view === 'v1' && k1 && Math.hypot(p.x + c.x, p.y - c.y, p.z - c.z) < rad(k1 * c.q)) return true;
+  }
+  return charges.some(c => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < (c.R > 0 ? 0.5 : rad(c.q)));
+}
 function stepProbes(dt) {
   for (const p of probes) {
     if (p.dead) continue;
     for (let s = 0; s < 6; s++) {
-      const e = field(p.x, p.y, p.z), a = 4e-4 * EPSR;
+      const e = field(p.x, p.y, p.z), a = world === 'cap' ? 1.5e-3 : 4e-4 * EPSR;
       p.vx += e[0] * a * dt / 6; p.vy += e[1] * a * dt / 6; p.vz += e[2] * a * dt / 6;
       const v = Math.hypot(p.vx, p.vy, p.vz); if (v > 6) { p.vx *= 6 / v; p.vy *= 6 / v; p.vz *= 6 / v; }
       p.x += p.vx * dt / 6; p.y += p.vy * dt / 6; p.z += p.vz * dt / 6;
@@ -990,7 +1247,7 @@ function stepProbes(dt) {
     p.trail.push(p.x, py, p.z); if (p.trail.length > 1800) p.trail.splice(0, 3);
     p.mesh.position.set(p.x, py, p.z);
     p.line.geometry.dispose(); p.line.geometry = new THREE.BufferGeometry(); p.line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p.trail, 3));
-    p.dead = Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4 || charges.some(c => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < (c.R > 0 ? 0.5 : rad(c.q)));
+    p.dead = probeDone(p);
   }
   probes = probes.filter(p => { if (p.dead) p.deadT = (p.deadT || 0) + 1; if (p.deadT > 360) { dropProbe(p); return false; } return true; });
 }
@@ -1003,13 +1260,16 @@ function stepCharges(dt) {
     c.vx = (c.vx + acc[i][0] * dt) * .985; c.vy = (c.vy + acc[i][1] * dt) * .985; c.vz = (c.vz + acc[i][2] * dt) * .985;
     const v = Math.hypot(c.vx, c.vy, c.vz); if (v > 25) { c.vx *= 25 / v; c.vy *= 25 / v; c.vz *= 25 / v; }
     c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-    for (const k of ['x', 'y', 'z']) if (Math.abs(c[k]) > BOUND - 1) { c[k] = Math.sign(c[k]) * (BOUND - 1); c['v' + k] *= -.4; }
+    for (const k of ['x', 'y', 'z']) if (Math.abs(c[k]) > BOUND - 1) { c[k] = Math.sign(c[k]) * (BOUND - 1); c['v' + k] *= -.4; anim.hit = true; }
+    // Spiegelladung: Die Ladung bleibt in Raum 1, an der Grenze bleibt sie liegen
+    if (world === 'img') { const lim = -hitR(c) - .05; if (c.x > lim) { c.x = lim; c.vx = Math.min(c.vx, 0); anim.hit = true; } }
   });
   for (let i = 0; i < charges.length; i++) for (let j = i + 1; j < charges.length; j++) {
     const a = charges[i], b = charges[j];
     if (a.pin && b.pin) continue;
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-3, m = hitR(a) + hitR(b);
     if (d < m) {
+      anim.hit = true;
       const nx = dx / d, ny = dy / d, nz = dz / d, o = m - d, wa = a.pin ? 0 : b.pin ? 1 : .5, wb = 1 - wa;
       a.x -= nx * o * wa; a.y -= ny * o * wa; a.z -= nz * o * wa; b.x += nx * o * wb; b.y += ny * o * wb; b.z += nz * o * wb;
       const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
@@ -1018,6 +1278,70 @@ function stepCharges(dt) {
   }
   dirty = true;
 }
+
+// ---------- Ablauf: Start/Pause, Zurück, Schleife ----------
+function snapNow() { anim.snap = { ch: charges.map(c => [c, c.x, c.y, c.z]), pr: probes.map(p => [p.x0, p.y0, p.z0]) }; }
+// Szene vom Benutzer verändert: Der jetzige Zustand ist der neue Start.
+function animDirty() {
+  anim.snap = null; anim.t = 0; anim.hold = 0; anim.hit = false;
+  charges.forEach(c => { c.vx = c.vy = c.vz = 0; });
+  if (anim.on) snapNow();
+  syncAnim();
+}
+const freeCharges = () => anim.move && world !== 'cap' && charges.some(c => !c.pin);
+// Ende erreicht: Probeladungen am Ziel und Ladungen zusammengestoßen, an der Wand oder zur Ruhe gekommen
+function animEnded(cap = 15) {
+  const pDone = probes.every(p => p.dead);
+  const cDone = !freeCharges() || anim.hit || (anim.t > 1.5 && charges.every(c => c.pin || Math.hypot(c.vx, c.vy, c.vz) < .3));
+  return (pDone && cDone) || anim.t > cap;
+}
+function animReset(keep) {
+  if (anim.snap) {
+    for (const [c, x, y, z] of anim.snap.ch) if (charges.includes(c)) Object.assign(c, { x, y, z, vx: 0, vy: 0, vz: 0 });
+    probes.forEach(dropProbe); probes = [];
+    anim.snap.pr.forEach(p => addProbe(...p, true));
+  }
+  anim.t = 0; anim.hold = 0; anim.hit = false;
+  if (!keep) anim.on = false;
+  dirty = true; syncAnim();
+}
+function play(v) {
+  if (v) {
+    if (anim.t > 0 && animEnded(40)) animReset(false);   // am Ende: von vorn
+    if (!freeCharges() && !probes.some(p => !p.dead)) {
+      say(world === 'cap' ? 'Erst eine Probeladung setzen' : anim.move ? 'Alle Ladungen sind festgehalten: Probeladung setzen' : 'Probeladung setzen oder „Ladungen bewegen“ an');
+      return;
+    }
+    if (!anim.snap) snapNow();
+  }
+  anim.on = v; anim.hold = 0; syncAnim();
+}
+function animStep(dt) {
+  anim.t += dt;
+  if (freeCharges()) stepCharges(dt);
+  if (probes.length) stepProbes(dt);
+  // Ende erreicht: kurz stehen lassen, dann in der Schleife von vorn, sonst anhalten
+  if (animEnded(anim.loop ? 15 : 40)) { anim.hold += dt; if (anim.hold > 1.2) anim.loop ? animReset(true) : play(false); } else anim.hold = 0;
+}
+function say(t) { anim.msg = t; anim.msgT = performance.now() + 3500; showTime(); }
+function showTime() {
+  const msg = performance.now() < anim.msgT ? anim.msg : tool === 'probe' ? 'Klick auf die Ebene setzt eine Probeladung' : '';
+  $('aT').textContent = msg || `t = ${anim.t.toFixed(1)} s`; $('anim').classList.toggle('say', !!msg);
+}
+function syncAnim() {
+  $('aPlayI').textContent = anim.on ? '❚❚' : '▶︎'; $('aPlayL').textContent = anim.on ? 'Pause' : 'Start'; $('aPlay').classList.toggle('on', anim.on);
+  $('aLoop').classList.toggle('on', anim.loop); $('aLoop').setAttribute('aria-pressed', anim.loop);
+  $('aProbe').classList.toggle('on', tool === 'probe'); $('aProbe').setAttribute('aria-pressed', tool === 'probe');
+  $('aMove').checked = anim.move; $('aMoveW').hidden = world === 'cap';
+  $('aClear').hidden = !probes.length && !(anim.snap && anim.snap.pr.length);
+  showTime();
+}
+$('aPlay').onclick = () => play(!anim.on);
+$('aReset').onclick = () => animReset(false);
+$('aLoop').onclick = () => { anim.loop = !anim.loop; anim.hold = 0; syncAnim(); };
+$('aProbe').onclick = () => setTool(tool === 'probe' ? null : 'probe');
+$('aClear').onclick = () => { probes.forEach(dropProbe); probes = []; if (anim.snap) anim.snap.pr = []; syncAnim(); };
+$('aMove').onchange = () => { anim.move = $('aMove').checked; if (!anim.move) charges.forEach(c => { c.vx = c.vy = c.vz = 0; }); syncAnim(); };
 
 // ---------- Maus ----------
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), dragPlane = new THREE.Plane(), hit = new THREE.Vector3(), off = new THREE.Vector3();
@@ -1051,7 +1375,8 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (drag) {
     if (ray.ray.intersectPlane(dragPlane, hit)) {
       const b = BOUND - 1, nx = Math.max(-b, Math.min(b, hit.x - off.x)), ny = Math.max(-b, Math.min(b, hit.y - off.y)), nz = Math.max(-b, Math.min(b, hit.z - off.z));
-      if (drag === 'gauss') gauss.position.set(nx, ny, nz); else { drag.x = nx; if (!land) drag.y = ny; drag.z = nz; drag.vx = drag.vy = drag.vz = 0; }
+      if (drag === 'gauss') gauss.position.set(nx, ny, nz);
+      else { drag.x = world === 'img' ? Math.min(nx, -hitR(drag) - .05) : nx; if (!land) drag.y = ny; drag.z = nz; drag.vx = drag.vy = drag.vz = 0; }
       dirty = true;
     }
     $('tip').hidden = true; return;
@@ -1064,11 +1389,14 @@ renderer.domElement.addEventListener('pointermove', e => {
       const c = capAt(p.x, p.y, p.z);
       tip.textContent = !c ? 'außerhalb des idealen Modells\n(Randfeld nicht gerechnet)'
         : `${c.where}${isFinite(c.er) && c.E ? ', εr = ' + fmtE(c.er) : ''}\nφ = ${si(c.phi, 'V', 1)}\n|E| = ${si(c.E, 'V/m', 1)}\n|D| = ${si(c.D, 'C/m²', 1)}\nw = ${si(.5 * c.E * c.D, 'J/m³', 1)}`;
-    } else tip.textContent = `φ = ${si(ph, 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * eps, 'C/m²', 1)}\nw = ${si(.5 * Em * Em * eps, 'J/m³', 1)}\nρ = ${si(rhoAt(p.x, p.y, p.z), 'C/m³', 1)}`;
+    } else if (world === 'img') tip.textContent = `${imgWhere(p.x)}\nφ = ${si(ph, 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * eps, 'C/m²', 1)}\nw = ${si(.5 * Em * Em * eps, 'J/m³', 1)}`;
+    else tip.textContent = `φ = ${si(ph, 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * eps, 'C/m²', 1)}\nw = ${si(.5 * Em * Em * eps, 'J/m³', 1)}\nρ = ${si(rhoAt(p.x, p.y, p.z), 'C/m³', 1)}`;
     tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false;
   } else tip.hidden = true;
 });
 renderer.domElement.addEventListener('pointerup', e => {
+  // Ladung neu hingestellt: Dort startet sie auch nach „Zurück“ und in der Schleife
+  if (drag && drag !== 'gauss' && anim.snap) { const s = anim.snap.ch.find(s => s[0] === drag); if (s) { s[1] = drag.x; s[2] = drag.y; s[3] = drag.z; } }
   if (!drag && downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4 && !tool) {
     select(null);
     if (fTab) { const h = slice.visible && ray.intersectObject(slice)[0]; if (h) { const pin = !fPinned; fPinned = false; setFP(realPt(h.point), pin); } }
@@ -1078,7 +1406,9 @@ renderer.domElement.addEventListener('pointerup', e => {
 renderer.domElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) removeCharge(selected);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && world === 'q') { removeCharge(selected); animDirty(); }
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); play(!anim.on); }
+  if (e.key === 'r' || e.key === 'R') animReset(false);
   if (e.key === 'h' || e.key === 'H') hud(document.body.classList.contains('nohud'));
 });
 
@@ -1093,24 +1423,21 @@ const presets = {
   'Tetraeder': () => { addCharge(0, 0, 0, 3, true); const s = 7; [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].forEach(v => addCharge(v[0] * s, v[1] * s, v[2] * s, -0.5)); },
 };
 $('presets').innerHTML = Object.keys(presets).map(n => `<button data-p="${n}">${n}</button>`).join('');
-$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); setRun(false); resetU(); });
+$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); animDirty(); resetU(); });
 let addN = 0;
-const addAt = (q, R = 0) => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q, false, R)); };
+const addAt = (q, R = 0) => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q, false, R)); animDirty(); };
 $('addP').onclick = () => addAt(1); $('addM').onclick = () => addAt(-1); $('addC').onclick = () => addAt(2, 4);
-$('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); dirty = true; };
-$('R').oninput = e => { if (!selected) return; selected.R = +e.target.value; styleCharge(selected); dirty = true; };
+$('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); animDirty(); dirty = true; };
+$('R').oninput = e => { if (!selected) return; selected.R = +e.target.value; styleCharge(selected); animDirty(); dirty = true; };
 $('pin').onchange = e => { if (selected) { selected.pin = e.target.checked; selected.vx = selected.vy = selected.vz = 0; } };
-$('del').onclick = () => selected && removeCharge(selected);
-function setRun(v) { running = v; $('run').classList.toggle('on', v); $('run').textContent = v ? 'Anhalten' : 'Kräfte wirken lassen'; if (!v) charges.forEach(c => { c.vx = c.vy = c.vz = 0; }); }
-$('run').onclick = () => setRun(!running);
+$('del').onclick = () => { if (selected) { removeCharge(selected); animDirty(); } };
 function setTool(t) {
   tool = t;
-  $('probe').classList.toggle('on', t === 'probe'); $('probe').textContent = t === 'probe' ? 'Klick auf die Ebene … (erneut: fertig)' : 'Probeladung setzen';
   $('uBtn').classList.toggle('on', t === 'u');
   if (t) { $('vSlice').checked = true; slice.visible = true; dirty = true; }
+  syncAnim();
 }
 function resetU() { uPts = []; pinA.visible = pinB.visible = uLine.visible = false; ['uA', 'uB', 'uU', 'uI'].forEach(id => $(id).textContent = '–'); $('uNote').textContent = 'Klicke auf der Ebene erst Punkt A, dann Punkt B.'; }
-$('probe').onclick = () => setTool(tool === 'probe' ? null : 'probe');
 $('uBtn').onclick = () => { resetU(); $('uCard').hidden = false; setTool(tool === 'u' ? null : 'u'); };
 $('gBtn').onclick = () => { gaussOn = !gaussOn; $('gCard').hidden = !gaussOn; $('gBtn').classList.toggle('on', gaussOn); applyView(); };
 $('gr').oninput = () => { dirty = true; };
@@ -1122,7 +1449,7 @@ function applyView() {
   grid.visible = $('vGrid').checked && !land;
   gauss.visible = gaussOn && !land && world === 'q';
   capGauss.visible = gaussOn && !land && world === 'cap';
-  capGroup.visible = !land;
+  capGroup.visible = !land; imgGroup.visible = !land;
   slice.material = land ? landMat : flatMat; $('landNote').hidden = !land;
   if (land) pinA.visible = pinB.visible = uLine.visible = false;
   else if (uPts.length) { pinA.visible = true; pinB.visible = uLine.visible = uPts.length === 2; }
@@ -1140,18 +1467,22 @@ $('h').oninput(); $('lpn').oninput(); $('epsr').oninput();
 function hud(show) { document.body.classList.toggle('nohud', !show); resize(); }
 $('close').onclick = () => hud(false); $('open').onclick = () => hud(true);
 
-// ---------- Welt wechseln: freie Ladungen oder Kondensator ----------
+// ---------- Welt wechseln: freie Ladungen, Kondensator oder Spiegelladung ----------
 const GNOTE_Q = $('gNote').textContent;
 function setWorld(w) {
   world = w;
-  $('wQ').classList.toggle('on', w === 'q'); $('wC').classList.toggle('on', w === 'cap');
-  $('qCtl').hidden = $('cCard').hidden = $('dMed').hidden = $('dMove').hidden = w !== 'q';
-  $('capCtl').hidden = w !== 'cap';
-  setTool(null); setRun(false);
+  $('wQ').classList.toggle('on', w === 'q'); $('wC').classList.toggle('on', w === 'cap'); $('wI').classList.toggle('on', w === 'img');
+  $('qCtl').hidden = $('cCard').hidden = $('dMed').hidden = w !== 'q';
+  $('capCtl').hidden = w !== 'cap'; $('imgCtl').hidden = w !== 'img';
+  // Gauß-Hülle rechnet mit einem einzigen ε: bei der Spiegelladung (zwei Medien) aus
+  $('gBtn').hidden = w === 'img'; if (w === 'img' && gaussOn) { gaussOn = false; $('gCard').hidden = true; $('gBtn').classList.remove('on'); }
+  setTool(null); play(false);
   if (w === 'cap') { capCompute(); clearAll(); EPSR = 1; syncCapUI(); capChanged(); }
   else { clearGroup(capGroup); $('gNote').textContent = GNOTE_Q; }
-  resetU(); gaussCfg();
-  $('fHead').textContent = w === 'cap' ? 'Rechenweg Q → D → E → U → C' : 'Rechnung am Punkt P';
+  if (w === 'img') { clearAll(); EPSR = 1; addCharge(-IMG.a, 0, 0, IMG.q); syncImgUI(); imgChanged(); }
+  else buildImg();
+  animDirty(); resetU(); gaussCfg();
+  $('fHead').textContent = w === 'cap' ? 'Rechenweg Q → D → E → U → C' : w === 'img' ? 'Spiegelladung: Rechenweg' : 'Rechnung am Punkt P';
   applyView(); dirty = true; fDirty = true;
 }
 function capChanged() {
@@ -1205,6 +1536,38 @@ $('cLock').onchange = () => { CAP.lock = $('cLock').checked; if (CAP.lock) CAP.Q
 $('cDiel').onchange = () => { CAP.diel = $('cDiel').value; syncCapUI(); capChanged(); };
 $('e1').oninput = () => { CAP.e1 = +$('e1').value; capChanged(); };
 $('e2').oninput = () => { CAP.e2 = +$('e2').value; capChanged(); };
+
+// ---------- Spiegelladung: Bedienung ----------
+function imgChanged() {
+  const c = charges[0]; if (c) { c.q = IMG.q; c.x = -IMG.a; styleCharge(c); }
+  buildImg(); applyView(); readout(); dirty = true; fDirty = true;
+}
+function syncImgUI() {
+  const cond = IMG.kind === 'cond';
+  if (cond && IMG.view === 'v2') IMG.view = 'real';
+  document.querySelectorAll('#imgKind button').forEach(b => b.classList.toggle('on', b.dataset.k === IMG.kind));
+  document.querySelectorAll('#imgView button').forEach(b => b.classList.toggle('on', b.dataset.v === IMG.view));
+  document.querySelectorAll('#imgLines button').forEach(b => b.classList.toggle('on', b.dataset.l === IMG.lines));
+  $('ie2w').hidden = $('imgLines').hidden = cond; document.querySelector('#imgView [data-v="v2"]').hidden = cond;
+  $('iq').value = IMG.q; $('ia').value = IMG.a; $('ie1').value = IMG.e1; $('ie2').value = IMG.e2;
+  $('iqv').textContent = (IMG.q > 0 ? '+' : '') + IMG.q.toFixed(1) + ' nC'; $('iav').textContent = IMG.a.toFixed(1) + ' cm';
+  $('ie1v').textContent = fmtE(IMG.e1); $('ie2v').textContent = fmtE(IMG.e2);
+}
+function iScene(o = {}, v = {}) {
+  Object.assign(IMG, IMG_DEF, o);
+  camera.position.set(-22, 50, 24); controls.target.set(-3, 0, 0);
+  anim.move = true; if (v.loop) anim.loop = true;
+  setWorld('img'); setView(v);
+  if (v.play) play(true);
+}
+$('wI').onclick = () => { if (world !== 'img') iScene(); };
+$('imgKind').onclick = e => { const k = e.target.dataset.k; if (!k) return; IMG.kind = k; syncImgUI(); animDirty(); imgChanged(); };
+$('imgView').onclick = e => { const v = e.target.dataset.v; if (!v) return; IMG.view = v; syncImgUI(); imgChanged(); };
+$('imgLines').onclick = e => { const l = e.target.dataset.l; if (!l) return; IMG.lines = l; syncImgUI(); readout(); dirty = true; };
+$('iq').oninput = () => { let v = +$('iq').value; if (v === 0) v = IMG.q > 0 ? -.5 : .5; IMG.q = v; syncImgUI(); animDirty(); imgChanged(); };
+$('ia').oninput = () => { IMG.a = +$('ia').value; syncImgUI(); animDirty(); imgChanged(); };
+$('ie1').oninput = () => { IMG.e1 = +$('ie1').value; syncImgUI(); imgChanged(); };
+$('ie2').oninput = () => { IMG.e2 = +$('ie2').value; syncImgUI(); imgChanged(); };
 $('sp').oninput = () => { CAP.split = +$('sp').value; capChanged(); };
 
 // ---------- Kapitel ----------
@@ -1218,7 +1581,8 @@ function setView(o = {}) {
 }
 function qScene(p, v = {}) {
   if (world !== 'q') { camera.position.set(22, 18, 30); controls.target.set(0, 0, 0); }
-  setWorld('q'); clearAll(); presets[p](); select(null); resetU();
+  anim.move = v.move !== false;
+  setWorld('q'); clearAll(); presets[p](); select(null); resetU(); animDirty();
   $('epsr').value = 1; $('epsr').oninput();
   setView(v);
   gauss.position.set(...(v.gpos || [-5, 0, 0])); $('gr').value = v.gr || 7; dirty = true;
@@ -1232,19 +1596,19 @@ const CH = [
   { g: 'Ladung, Feld, Potential' },
   { n: '1.1', t: 'Elektrische Ladungen', go: () => qScene('Dipol'),
     p: 'Ladung gibt es positiv und negativ, immer als Vielfaches der Elementarladung e, und sie bleibt erhalten. Gleichnamige Ladungen stoßen sich ab, ungleichnamige ziehen sich an. Die grünen Pfeile zeigen die Kraft.',
-    f: ['Q = n\\cdot e,\\qquad e = 1.602\\cdot 10^{-19}\\,\\text{C}'], x: 'Labor → Bewegung → „Kräfte wirken lassen“.' },
+    f: ['Q = n\\cdot e,\\qquad e = 1.602\\cdot 10^{-19}\\,\\text{C}'], x: 'Unten rechts ▶ Start: Die Ladungen ziehen sich an. ↺ setzt zurück, ⟳ Schleife wiederholt den Ablauf.' },
   { n: '1.2', t: 'Ladungsdichten', go: () => qScene('Ladungswolke', { mode: 'rho' }),
     p: 'Verteilte Ladung beschreibt man über Dichten: pro Volumen ρ, pro Fläche σ, pro Länge λ. Die Wolke hat ein konstantes ρ, die Ebene zeigt es. σ sitzt auf Kondensatorplatten (1.10), λ auf dem Innenleiter eines Zylinders (1.15).',
     f: ['\\rho = \\frac{dQ}{dV},\\quad \\sigma = \\frac{dQ}{dA},\\quad \\lambda = \\frac{dQ}{dl}', 'Q = \\int_V \\rho\\,dV'], x: 'Wolke anklicken und R ändern: Q bleibt, ρ = Q/V ändert sich.' },
   { n: '1.3', t: 'Coulombsches Gesetz', go: () => qScene('Ungleich stark'),
     p: 'Die Kraft zwischen zwei Punktladungen wächst mit beiden Ladungen und fällt mit 1/r². Beide Kraftpfeile sind gleich lang, obwohl die Ladungen verschieden groß sind: actio = reactio.',
     f: ['F = \\frac{Q_1 Q_2}{4\\pi\\varepsilon r^2}'], x: 'Eine Ladung anklicken und wegziehen: Bei doppeltem Abstand sinkt |F| auf ein Viertel.' },
-  { n: '1.4', t: 'Elektrische Feldstärke', go: () => qScene('Dipol', { mode: 'E', grid: true }),
+  { n: '1.4', t: 'Elektrische Feldstärke', go: () => qScene('Dipol', { mode: 'E', grid: true, move: false }),
     p: 'E ist die Kraft pro Probeladung: das, was eine kleine positive Ladung an diesem Ort spüren würde. Die Pfeile im Raum zeigen die Richtung, die Ebene den Betrag.',
-    f: ['\\vec E = \\frac{\\vec F}{q},\\qquad E = \\frac{Q}{4\\pi\\varepsilon r^2}'], x: 'Labor → Bewegung → „Probeladung setzen“ und auf die Ebene klicken.' },
+    f: ['\\vec E = \\frac{\\vec F}{q},\\qquad E = \\frac{Q}{4\\pi\\varepsilon r^2}'], x: 'Unten rechts „Probeladung“, dann auf die Ebene klicken: Sie startet in Richtung E. Mit ⟳ Schleife fliegt sie immer wieder.' },
   { n: '1.5', t: 'Überlagerung von Feldern', go: () => qScene('Gleichnamig'),
     p: 'Jede Ladung erzeugt ihr Feld so, als wäre sie allein. An jedem Punkt addieren sich die Feldvektoren. Zwischen zwei gleichen Ladungen heben sie sich in der Mitte auf: Dort ist E = 0.',
-    f: ['\\vec E = \\sum_i \\vec E_i,\\qquad \\varphi = \\sum_i \\varphi_i'], x: 'Formeln-Tab: zeigt E₁, E₂ und die Vektorsumme am Mauspunkt.' },
+    f: ['\\vec E = \\sum_i \\vec E_i,\\qquad \\varphi = \\sum_i \\varphi_i'], x: 'Formeln-Tab: zeigt E₁, E₂ und die Vektorsumme am Mauspunkt. ▶ Start: Die Ladungen stoßen sich ab.' },
   { n: '1.6', t: 'Darstellung von Feldern', go: () => qScene('Quadrupol'),
     p: 'Feldlinien beginnen auf + und enden auf −. Sie schneiden sich nie, ihre Dichte zeigt |E|. Die hellen Äquipotentiallinien auf der Ebene stehen überall senkrecht auf den Feldlinien.',
     f: ['\\vec E \\perp \\text{Äquipotentialfläche}'], x: 'Labor → Ansicht: Höhe der Ebene verschieben, Feldvektoren einschalten.' },
@@ -1263,13 +1627,16 @@ const CH = [
     f: ['E = \\frac{\\sigma}{\\varepsilon},\\qquad \\vec E \\perp \\text{Oberfläche},\\qquad E_{\\text{innen}} = 0'], x: 'Labor → r_i verkleinern: E an der Innenkugel steigt.' },
   { n: '1.12', t: 'Influenz', go: () => cScene({ diel: 'metal' }),
     p: 'Ein ungeladenes Metall im Feld: Seine Elektronen verschieben sich, bis innen E = 0 ist. Zur +Platte hin entsteht −σ (blau), gegenüber +σ (rot). Das Metall bleibt insgesamt neutral. Der Spalt wird effektiv kürzer, C größer.',
-    f: ['\\sigma_{\\text{infl}} = \\pm D,\\qquad C = \\frac{\\varepsilon A}{d - t}'], x: 'Labor → Füllung auf „Ein Dielektrikum“ stellen und C vergleichen.' },
+    f: ['\\sigma_{\\text{infl}} = \\pm D,\\qquad C = \\frac{\\varepsilon A}{d - t}'], x: 'Labor → Füllung auf „Ein Dielektrikum“ stellen und C vergleichen.',
+    alt: [['Punktladung vor einer Metallwand (Spiegelladung)', () => iScene({ kind: 'cond' })]] },
   { n: '1.13', t: 'Dielektrische Polarisation', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'E' }),
     p: 'Im Dielektrikum richten sich Dipole aus. An seiner Oberfläche bleibt gebundene Ladung übrig: blau zur +Platte, rot gegenüber. Auf ihr enden E-Linien, deshalb ist E im Dielektrikum kleiner. D-Linien laufen durch.',
     f: ['\\vec D = \\varepsilon_0 \\vec E + \\vec P,\\qquad \\vec P = \\varepsilon_0(\\varepsilon_r - 1)\\vec E', '\\sigma_{\\text{geb}} = P'], x: 'Labor → zwischen E-Linien und D-Linien umschalten.' },
-  { n: '1.14', t: 'Sprungstellen von ε', go: () => cScene({ diel: 'series', e1: 1, e2: 4, lines: 'D' }, { mode: 'E' }),
-    p: 'An der Grenze zweier Dielektrika ohne freie Ladung bleiben D_n und E_t stetig. In Reihe steht D senkrecht auf der Grenze: D gleich, E springt. Parallel liegt E entlang der Grenze: E gleich, D springt. Schräge Feldlinien knicken an der Grenze ab.',
-    f: ['D_{n1} = D_{n2},\\qquad E_{t1} = E_{t2}', '\\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2}'], x: 'Labor → Füllung „Zwei Hälften parallel“, Ebene auf |D| und auf |E| stellen.' },
+  { n: '1.14', t: 'Sprungstellen von ε', go: () => iScene({ kind: 'diel', e1: 1, e2: 4 }),
+    p: 'An der Grenze zweier Dielektrika ohne freie Ladung bleiben D_n und E_t stetig. Schräg einfallende Feldlinien knicken deshalb ab: im Medium mit größerem ε vom Lot weg. Senkrecht (D gleich, E springt) und parallel zur Grenze (E gleich, D springt) gibt es keinen Knick, das zeigt der Kondensator.',
+    f: ['D_{n1} = D_{n2},\\qquad E_{t1} = E_{t2}', '\\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2}', "q' = \\frac{\\varepsilon_1 - \\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q,\\qquad q'' = \\frac{2\\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q"],
+    x: 'Formeln-Tab: Maus nahe an die Grenze, α₁ und α₂ werden dort gerechnet. Labor → Bild „Ersatz Raum 1“ und „Ersatz Raum 2“. Zwischen E- und D-Linien umschalten.',
+    alt: [['Kondensator mit zwei Schichten in Reihe', () => cScene({ diel: 'series', e1: 1, e2: 4, lines: 'D' }, { mode: 'E' })]] },
   { g: 'Kapazität, Energie, Kraft' },
   { n: '1.15', t: 'Kapazitäten', go: () => cScene({ type: 'cyl' }),
     p: 'C = Q/U hängt nur von Geometrie und ε ab. Rechenweg: Q annehmen, D mit Gauß, E = D/ε, U = ∫E ds, dann C = Q/U, wobei Q sich herauskürzt. In Reihe addieren sich die Kehrwerte, parallel die Kapazitäten.',
@@ -1279,7 +1646,8 @@ const CH = [
     f: ['W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\frac{Q^2}{2C}', 'w = \\tfrac12 \\vec E\\cdot\\vec D,\\qquad W = \\int_V w\\,dV'], x: 'Labor → „Quelle abklemmen“ an, dann d vergrößern und W beobachten.' },
   { n: '1.17', t: 'Kräfte an Grenzflächen', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }),
     p: 'An jeder Fläche, an der Feld endet, zieht das Feld mit dem Druck ½E·D. Die Platten ziehen sich an. An der Grenze zweier Dielektrika zeigt die Kraft ins Medium mit kleinerem ε: Ein Dielektrikum wird in den Kondensator hineingezogen.',
-    f: ['p = \\tfrac12 E D,\\qquad F = \\tfrac12 E D A = \\frac{Q^2}{2\\varepsilon A}', '\\text{Grenze in Reihe: } p = \\tfrac12 D^2\\Big(\\frac{1}{\\varepsilon_1} - \\frac{1}{\\varepsilon_2}\\Big)'], x: 'Labor → U verdoppeln: F vervierfacht sich (F ∝ U²).' },
+    f: ['p = \\tfrac12 E D,\\qquad F = \\tfrac12 E D A = \\frac{Q^2}{2\\varepsilon A}', '\\text{Grenze in Reihe: } p = \\tfrac12 D^2\\Big(\\frac{1}{\\varepsilon_1} - \\frac{1}{\\varepsilon_2}\\Big)'], x: 'Labor → U verdoppeln: F vervierfacht sich (F ∝ U²).',
+    alt: [['Bildkraft: Ladung vor einer Metallwand, läuft in Schleife', () => iScene({ kind: 'cond', a: 12 }, { play: true, loop: true })]] },
 ];
 let chOn = null;
 function renderK() {
@@ -1294,6 +1662,7 @@ function renderK() {
     const x = document.createElement('div'); x.className = 'chx';
     const p = document.createElement('p'); p.textContent = c.p; x.appendChild(p);
     c.f.forEach(src => { const m = document.createElement('div'); m.className = 'm'; tex(src, m); x.appendChild(m); });
+    (c.alt || []).forEach(([txt, fn]) => { const b = document.createElement('button'); b.className = 'alt'; b.textContent = 'Szene: ' + txt; b.onclick = fn; x.appendChild(b); });
     const t = document.createElement('p'); t.className = 'try'; t.textContent = 'Probier: ' + c.x; x.appendChild(t);
     box.appendChild(x);
   }
@@ -1303,10 +1672,11 @@ function renderK() {
 let last = performance.now(), frame = 0, landWas = false;
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 1 / 30); last = now; frame++;
-  if (running) stepCharges(dt);
-  if (probes.length) stepProbes(dt);
-  if (dirty && (!running || frame % 2 === 0)) {
-    if (lines.visible) world === 'cap' ? buildCapLines() : buildLines();
+  if (anim.on) animStep(dt);
+  if (frame % 6 === 0) showTime();
+  if (dirty && (!(anim.on && freeCharges()) || frame % 2 === 0)) {
+    if (world === 'img') updateImgDyn();
+    if (lines.visible) world === 'cap' ? buildCapLines() : world === 'img' ? buildImgLines() : buildLines();
     if (slice.visible) buildSlice(); if (grid.visible) buildGrid(); if (gauss.visible) updateGauss(); if (capGauss.visible) updateCapGauss();
     if (slice.visible && (land || landWas)) { buildLand(); landWas = land; }
     updateCharges(); updateU(); readout(); dirty = false;
@@ -1317,12 +1687,13 @@ function loop(now) {
   controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 
-const snap = () => ({ world, cap: CAP, charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
+const snap = () => ({ world, cap: CAP, img: IMG, charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
 window.claude?.hot?.snapshot?.(snap);
 const start = data => {
   if (data?.world === 'cap' && data.cap) { Object.assign(CAP, data.cap); setWorld('cap'); }
+  else if (data?.world === 'img' && data.img) { Object.assign(IMG, data.img); setWorld('img'); }
   else if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin, c.R || 0)); else presets['Dipol']();
-  showTab('kap'); renderK(); resize(); requestAnimationFrame(loop);
+  showTab('kap'); renderK(); syncAnim(); resize(); requestAnimationFrame(loop);
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

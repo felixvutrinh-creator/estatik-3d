@@ -39,5 +39,5 @@ Die Pipeline Q -> D -> E -> U -> C.
 Diesen Abschnitt nach jedem Schritt aktualisieren.
 - Schritt 1 erledigt: Grid3D, solve_potential (FV, harmonisches eps-Mittel, Rot-Schwarz-SOR), 6 Tests grün, Demo in examples/.
 - Schritt 2 erledigt: Kugelkondensator analytisch (User hat Pipeline gerechnet, Schwächen: Linien- vs. Hüllintegral, Vorzeichen beim Einsetzen der Grenzen, C hängt nicht von Q/U ab, Grenzwert r_a -> unendlich) und numerisch (Gauß-Kugel, C -5,6 % auf 50^3 wegen Treppenstufen). Visualisierungen in examples/step2_*.py.
-- Feldlabor (web/feldlabor.html, online auf GitHub Pages): Nachschlagewerk zur Vorlesung, kein Übungsgerät. Kapitel-Tab 1.1–1.17, Kondensator-Modus (ideal, Platte/Zylinder/Kugel, Reihe/parallel/Metall), Formeln-Tab mit Rechenweg.
+- Feldlabor (web/feldlabor.html, online auf GitHub Pages): Nachschlagewerk zur Vorlesung, kein Übungsgerät. Kapitel-Tab 1.1–1.17, Kondensator-Modus (ideal, Platte/Zylinder/Kugel, Reihe/parallel/Metall), Spiegelladung (Metallwand, Dielektrikum mit Brechung, Ersatzbilder), Bewegungsleiste mit Start/Pause, Zurück, Schleife, Formeln-Tab mit Rechenweg.
 - Nächster Schritt: 3, Plattenkondensator mit Randfeldern. Zuerst rechnet der User analytisch.
