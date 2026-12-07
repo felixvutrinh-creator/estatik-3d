@@ -18,13 +18,18 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
-#stage{position:fixed;inset:0}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 95% at 62% 36%,#101626 0%,#0a0d17 52%,#06080d 100%)}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #panel{position:fixed;left:16px;top:16px;bottom:16px;width:316px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;overflow-y:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-body.nohud #panel,body.nohud #legend,body.nohud #cbar{display:none}
-#open{position:fixed;left:16px;top:16px;display:none;background:var(--panel)}
-body.nohud #open{display:block}
-#close{position:absolute;right:10px;top:10px;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1}
+#panel{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease,width .25s ease}
+body.mini #panel{transform:translateX(calc(-100% - 28px));opacity:0;pointer-events:none}
+#close{position:absolute;right:10px;top:10px;min-height:36px;width:36px;padding:0;display:grid;place-items:center}
+.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}
+#rail{position:fixed;left:16px;top:16px;display:flex;flex-direction:column;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.2,.8,.2,1)}
+body.mini #rail{opacity:1;transform:none;pointer-events:auto;transition-delay:.12s}
+#rail button{width:42px;height:42px;min-height:0;padding:0;display:grid;place-items:center;color:var(--mute)}
+#rail button.on{color:var(--ink);background:rgba(217,236,255,.1)}
+#rail .sep{height:1px;background:var(--line);margin:2px 6px}
 h1{font:600 26px/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 44px 6px 0}
 .lead{color:var(--mute);margin:0 0 8px;font-size:14px}
 details{border-top:1px solid var(--line);padding:4px 0}
@@ -91,11 +96,9 @@ body.wideF #panel{width:400px}
 #anim .i{display:inline-block;min-width:16px;text-align:center;line-height:1;font-size:17px}
 #anim label.tg{padding:0 6px;font-size:13.5px;white-space:nowrap}
 #aT{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap}
-body.nohud #anim{bottom:16px}
 @media(max-width:1100px){#anim .lbl{display:none}}
 @media(max-width:700px){
 #anim{left:8px;right:8px;bottom:calc(48% + 8px);justify-content:center;max-width:none}
-body.nohud #anim{bottom:12px}
 #aT{display:none}
 #anim.say #aT{display:block;flex:1 1 100%;text-align:center}
 .chx{padding-left:10px}
@@ -103,15 +106,27 @@ body.wideF #panel{width:auto}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #legend{display:none}
 #cbar{top:12px;right:12px;width:190px}
-#open{left:12px;top:12px}
+body.mini #panel{transform:translateY(calc(100% + 20px))}
+#close .ico{transform:rotate(-90deg)}
+#rail{top:auto;bottom:12px;left:12px;flex-direction:row;transform:translateY(14px)}
+#rail .sep{width:1px;height:auto;margin:6px 2px}
+#open .ico{transform:rotate(-90deg)}
+body.mini #rail{transform:none}
+body.mini #anim{bottom:74px}
 h1{font-size:22px}}
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<button id="open" aria-label="Menü öffnen">Menü</button>
+<nav id="rail" aria-label="Menü (eingeklappt)">
+<button id="open" title="Menü ausklappen (H)" aria-label="Menü ausklappen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<div class="sep"></div>
+<button data-tab="kap" title="Kapitel" aria-label="Kapitel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg></button>
+<button data-tab="lab" title="Labor" aria-label="Labor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5"/><path d="M10.5 3.5v5.5l-5.2 9.1A1.6 1.6 0 0 0 6.7 20.5h10.6a1.6 1.6 0 0 0 1.4-2.4l-5.2-9.1V3.5"/><path d="M7.6 14.5h8.8"/></svg></button>
+<button data-tab="f" title="Formeln" aria-label="Formeln"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5H7l5.5 7L7 19h10"/></svg></button>
+</nav>
 <aside id="panel">
-<button id="close" aria-label="Menü schließen" title="Menü schließen (H)">×</button>
+<button id="close" aria-label="Menü einklappen" title="Menü einklappen (H)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
 <h1>Feldlabor</h1>
 <p class="lead">Wähle ein Kapitel oder baue im Labor selbst. Feld, Potential und Messwerte rechnen live mit.</p>
 <div class="tabs" role="tablist"><button id="tK" class="on" role="tab">Kapitel</button><button id="tLab" role="tab">Labor</button><button id="tF" role="tab">Formeln</button></div>
@@ -253,6 +268,11 @@ h1{font-size:22px}}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/Line2.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
 {
@@ -290,7 +310,7 @@ function fieldQ(x, y, z, skip) {
 function potQ(x, y, z) {
   let p = 0;
   for (const c of charges) {
-    const r = Math.hypot(x - c.x, y - c.y, z - c.z);
+    const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = Math.sqrt(dx * dx + dy * dy + dz * dz);
     p += c.R > 0 && r < c.R ? KP * c.q * (3 * c.R ** 2 - r * r) / (2 * c.R ** 3) : KP * c.q / Math.max(r, 0.3);
   }
   return p / EPSR;
@@ -328,7 +348,7 @@ function fieldImg(x, y, z, skip, view = IMG.view) {
 function potImg(x, y, z) {
   const { k1, k2 } = imgK(); let p = 0;
   for (const c of charges) {
-    const r1 = Math.max(Math.hypot(x - c.x, y - c.y, z - c.z), 0.3), r2 = Math.max(Math.hypot(x + c.x, y - c.y, z - c.z), 0.3);
+    const dy = y - c.y, dz = z - c.z, t = dy * dy + dz * dz, r1 = Math.max(Math.sqrt((x - c.x) ** 2 + t), 0.3), r2 = Math.max(Math.sqrt((x + c.x) ** 2 + t), 0.3);
     p += useR1(x, IMG.view) ? KP * (c.q / r1 + k1 * c.q / r2) / IMG.e1 : KP * k2 * c.q / r1 / IMG.e2;
   }
   return p;
@@ -422,11 +442,11 @@ const si = (v, unit, digits = 2) => {
 
 // ---------- Szene ----------
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07090f);
 scene.fog = new THREE.Fog(0x07090f, 50, 100);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 camera.position.set(22, 18, 30);
@@ -437,11 +457,24 @@ const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(10, 20, 
 scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * BOUND, 2 * BOUND, 2 * BOUND)), new THREE.LineBasicMaterial({ color: 0x2a3245 })));
 const UP = new THREE.Vector3(0, 1, 0), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
+// Bildmitte in den freien Bereich neben dem Menü schieben; beim Ein- und Ausklappen gleitet sie mit
+const viewOff = { x: 0, y: 0 };
+function offTarget() {
+  const w = stage.clientWidth, h = stage.clientHeight, mini = document.body.classList.contains('mini');
+  if (w < 700) return [0, mini ? 0 : h * 0.22];
+  return [mini ? 0 : -($('panel').offsetWidth + 16) / 2, 0];
+}
+function applyOffset(snap) {
+  const [tx, ty] = offTarget(), w = stage.clientWidth, h = stage.clientHeight, dx = tx - viewOff.x, dy = ty - viewOff.y;
+  if (!snap && Math.abs(dx) < .3 && Math.abs(dy) < .3) return;
+  if (snap) { viewOff.x = tx; viewOff.y = ty; } else { viewOff.x += dx * .14; viewOff.y += dy * .14; }
+  camera.setViewOffset(w, h, viewOff.x, viewOff.y, w, h); camera.updateProjectionMatrix();
+}
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight, narrow = w < 700 && !document.body.classList.contains('nohud');
+  const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h;
-  if (narrow) camera.setViewOffset(w, h, 0, h * 0.22, w, h); else camera.clearViewOffset();
-  camera.updateProjectionMatrix();
+  lineMat.resolution.set(w, h); trailMat.resolution.set(w, h);
+  applyOffset(true);
   if (w < 700 && camera.position.length() < 45) camera.position.setLength(48);
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -491,7 +524,10 @@ function clearAll() { [...charges].forEach(removeCharge); probes.forEach(dropPro
 const hitR = c => Math.max(rad(c.q), c.R > 0 ? 0.45 : 0);
 
 // ---------- Feldlinien ----------
-const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 })); scene.add(lines);
+// Linien mit echter Breite in Pixeln (statt 1-Pixel-Linien), geglättet durch die Kantenglättung
+const lineMat = new THREE.LineMaterial({ vertexColors: true, linewidth: 1.8, transparent: true, opacity: .9, fog: true });
+const trailMat = new THREE.LineMaterial({ vertexColors: true, linewidth: 2.8, transparent: true, depthTest: false, blending: THREE.AdditiveBlending });
+const lines = new THREE.LineSegments2(new THREE.LineSegmentsGeometry(), lineMat); lines.frustumCulled = false; scene.add(lines);
 const coneGeo = new THREE.ConeGeometry(0.22, 0.6, 10); coneGeo.translate(0, 0.3, 0);
 const heads = new THREE.InstancedMesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xd9ecff }), 3000); scene.add(heads);
 function trace(c, dir, sign) {
@@ -537,18 +573,19 @@ function buildLines() {
 }
 function setLines(pos, col, nh) {
   // Spiegelladung: Linien liegen in der Ebene, deshalb über ihr zeichnen
-  lines.renderOrder = heads.renderOrder = world === 'img' ? 3 : 0; lines.material.opacity = world === 'img' ? 1 : .85;
+  lines.renderOrder = heads.renderOrder = world === 'img' ? 3 : 0; lineMat.opacity = world === 'img' ? 1 : .9;
+  if (!pos.length) { pos = [0, -999, 0, 0, -999, 0]; col = [0, 0, 0, 0, 0, 0]; }   // leer: ein Punkt weit außerhalb
   lines.geometry.dispose();
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const g = new THREE.LineSegmentsGeometry(); g.setPositions(pos); g.setColors(col);
   lines.geometry = g; heads.count = nh; heads.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- Ebene: φ, |E|, |D|, ρ ----------
-const RES = 300, SL = 2 * BOUND;
+const RES = 512, SL = 2 * BOUND;
 const cvs = document.createElement('canvas'); cvs.width = cvs.height = RES;
 const ctx = cvs.getContext('2d'), img = ctx.createImageData(RES, RES);
 const sliceTex = new THREE.CanvasTexture(cvs);
+sliceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // scharf auch bei schrägem Blick
 const SEG = 150;
 const flatMat = new THREE.MeshBasicMaterial({ map: sliceTex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
 const landMat = new THREE.MeshStandardMaterial({ map: sliceTex, side: THREE.DoubleSide, roughness: .8, metalness: 0, transparent: true });
@@ -564,7 +601,7 @@ function buildLand() {
   for (let i = 0; i < pa.count; i++) pa.setZ(i, land ? heightOf(potential(pa.getX(i), y, -pa.getY(i))) : 0);
   pa.needsUpdate = true; slice.geometry.computeVertexNormals(); slice.geometry.computeBoundingSphere(); slice.geometry.computeBoundingBox();
 }
-const val = new Float32Array(RES * RES), lev = new Int32Array(RES * RES);
+const val = new Float32Array(RES * RES), lev = new Float32Array(RES * RES);
 const HEAT = [[8, 10, 40], [70, 20, 110], [180, 50, 90], [250, 130, 40], [255, 240, 160]];
 const heat = t => { const s = t * (HEAT.length - 1), i = Math.min(Math.floor(s), HEAT.length - 2), f = s - i; return HEAT[i].map((v, k) => v + (HEAT[i + 1][k] - v) * f); };
 const MODES = {
@@ -598,28 +635,40 @@ function colorbar() {
   }
 }
 function buildSlice() {
-  const y = slice.position.y, d = img.data, m = $('mode').value, cap = world === 'cap', NOL = -1e9, LR = m === 'E' || m === 'D' || m === 'w' ? logRange(m) : null;
+  const y = slice.position.y, d = img.data, m = $('mode').value, cap = world === 'cap', LR = m === 'E' || m === 'D' || m === 'w' ? logRange(m) : null;
+  // während sich Ladungen bewegen: nur jeden zweiten Punkt rechnen, den Rest dazwischen mitteln
+  const fast = (anim.on && freeCharges()) || !!drag, st = fast ? 2 : 1;
   rhoMax = Math.max(1e-9, ...charges.filter(c => c.R > 0).map(c => Math.abs(rhoOf(c))));
-  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+  for (let j = 0; j < RES; j += st) for (let i = 0; i < RES; i += st) {
     const x = -BOUND + (i + .5) * SL / RES, z = -BOUND + (j + .5) * SL / RES, n = j * RES + i;
     if (cap) { const c = capAt(x, y, z); val[n] = !c ? NaN : m === 'phi' ? c.phi : m === 'E' ? c.E : m === 'D' ? c.D : m === 'w' ? .5 * c.E * c.D : 0; }
     else if (m === 'phi') val[n] = potential(x, y, z);
     else if (m === 'rho') val[n] = rhoAt(x, y, z);
     else { const e = field(x, y, z), a = Math.hypot(...e), eps = world === 'img' ? epsAt(x, y, z) : EPS0 * EPSR; val[n] = m === 'E' ? a : m === 'D' ? a * eps : .5 * a * a * eps; }
-    if (m === 'phi') lev[n] = val[n] !== val[n] ? NOL : cap ? Math.floor(val[n] / K.U * 10 + 1e-6) : Math.floor(Math.asinh(val[n] * EPSR / 40) * 2);
   }
+  if (fast) {   // Lücken füllen: erst waagrecht, dann senkrecht mitteln
+    for (let j = 0; j < RES; j += 2) for (let i = 1; i < RES; i += 2) { const n = j * RES + i; val[n] = i + 1 < RES ? (val[n - 1] + val[n + 1]) / 2 : val[n - 1]; }
+    for (let j = 1; j < RES; j += 2) for (let i = 0; i < RES; i++) { const n = j * RES + i; val[n] = j + 1 < RES ? (val[n - RES] + val[n + RES]) / 2 : val[n - RES]; }
+  }
+  // Höhe in „Linienstufen“: jede ganze Zahl ist eine Äquipotentiallinie
+  if (m === 'phi') for (let n = 0; n < RES * RES; n++) lev[n] = cap ? val[n] / K.U * 10 : Math.asinh(val[n] * EPSR / 40) * 2;
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const n = j * RES + i, k = n * 4, v = val[n];
     if (v !== v) { d[k + 3] = 0; continue; }    // außerhalb des Modells: durchsichtig
     if (m === 'phi') {
-      const t = phiT(v), L = lev[n], a1 = i + 1 < RES ? lev[n + 1] : L, a2 = j + 1 < RES ? lev[n + RES] : L;
-      const iso = (a1 !== L && a1 !== NOL) || (a2 !== L && a2 !== NOL);
-      if (iso) { d[k] = t > 0 ? 255 : 190; d[k + 1] = 200; d[k + 2] = t < 0 ? 255 : 190; d[k + 3] = land ? 255 : 210; continue; }
+      const t = phiT(v); let r, g, b, a;
       if (land) {   // Landschaft: neutral grau bei phi = 0, kräftig nur wo |phi| groß ist
         const w = Math.abs(t) ** 0.7, c = t > 0 ? [255, 75, 85] : [60, 141, 255];
-        d[k] = 46 + (c[0] - 46) * w; d[k + 1] = 52 + (c[1] - 52) * w; d[k + 2] = 70 + (c[2] - 70) * w; d[k + 3] = 245; continue;
+        r = 46 + (c[0] - 46) * w; g = 52 + (c[1] - 52) * w; b = 70 + (c[2] - 70) * w; a = 245;
+      } else { r = t > 0 ? 255 : 40 + 50 * (1 + t); g = 60 + 40 * (1 - Math.abs(t)); b = t < 0 ? 255 : 80 + 50 * (1 - t); a = 18 + 120 * Math.abs(t); }
+      // Äquipotentiallinien geglättet: Abstand zur nächsten Linie in Pixeln = Abstand in Stufen / Stufen pro Pixel.
+      // Wo die Linien dichter als etwa 2 Pixel liegen (direkt an Ladungen), werden sie ausgeblendet.
+      const L = lev[n], gx = i + 1 < RES ? lev[n + 1] - L : L - lev[n - 1], gy = j + 1 < RES ? lev[n + RES] - L : L - lev[n - RES], gr = Math.sqrt(gx * gx + gy * gy);
+      if (gr > 1e-9) {
+        const cov = Math.min(1, Math.max(0, 1.2 - Math.abs(L - Math.round(L)) / gr)) * Math.min(1, Math.max(0, (.55 - gr) / .3));
+        if (cov > 0) { const la = land ? 255 : 225; r += ((t > 0 ? 255 : 190) - r) * cov; g += (205 - g) * cov; b += ((t < 0 ? 255 : 190) - b) * cov; a += (la - a) * cov; }
       }
-      d[k] = t > 0 ? 255 : 40 + 50 * (1 + t); d[k + 1] = 60 + 40 * (1 - Math.abs(t)); d[k + 2] = t < 0 ? 255 : 80 + 50 * (1 - t); d[k + 3] = 18 + 120 * Math.abs(t);
+      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = a;
     } else if (m === 'rho') {
       const t = v / rhoMax;
       d[k] = t > 0 ? 255 : 60; d[k + 1] = 80; d[k + 2] = t < 0 ? 255 : 90; d[k + 3] = v === 0 ? 10 : 70 + 150 * Math.abs(t);
@@ -707,12 +756,13 @@ function clearGroup(g) {
   g.children.slice().forEach(o => { g.remove(o); o.traverse(n => { if (!n.isSprite) n.geometry?.dispose(); if (n.material) { n.material.map?.dispose(); n.material.dispose(); } }); });
 }
 function label(text, color = '#e8ecf4') {
-  const c = document.createElement('canvas'), F = '600 34px Inter, sans-serif'; let x = c.getContext('2d'); x.font = F;
-  const w = Math.max(320, Math.ceil(x.measureText(text).width) + 28); c.width = w; c.height = 64; x = c.getContext('2d');
-  x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineWidth = 7; x.strokeStyle = 'rgba(7,9,15,.9)'; x.strokeText(text, w / 2, 34); x.fillStyle = color; x.fillText(text, w / 2, 34);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  s.scale.set(6 * w / 320, 1.2, 1); s.renderOrder = 15; return s;
+  const c = document.createElement('canvas'), F = '600 68px Inter, sans-serif'; let x = c.getContext('2d'); x.font = F;
+  const w = Math.max(640, Math.ceil(x.measureText(text).width) + 56); c.width = w; c.height = 128; x = c.getContext('2d');
+  x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = 14; x.strokeStyle = 'rgba(7,9,15,.88)'; x.strokeText(text, w / 2, 68); x.fillStyle = color; x.fillText(text, w / 2, 68);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(6 * w / 640, 1.2, 1); s.renderOrder = 15; return s;
 }
 // Fläche konstanter Koordinate s (cm); half: null ganz, 0 (z < 0) oder 1 (z ≥ 0)
 function faceGeo(s, half) {
@@ -966,8 +1016,9 @@ function updateImgCard() {
 // ---------- Spannung A -> B ----------
 const mkPin = (label, color) => {
   const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 10), new THREE.MeshBasicMaterial({ color }));
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.font = '600 44px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 32, 34);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.font = '600 88px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = 'rgba(7,9,15,.85)'; x.strokeText(label, 64, 68); x.fillStyle = '#fff'; x.fillText(label, 64, 68);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.setScalar(2.2); s.position.y = 1.6;
   g.add(m, s); g.visible = false; scene.add(g); return g;
 };
@@ -1024,7 +1075,9 @@ const tex = (src, el) => { if (KAT) katex.render(src, el, { throwOnError: false,
 // Zahl mit SI-Präfix als TeX, z. B. 2,00 nC; Hochzahlen der Einheit außerhalb von \text
 const tv = (v, u, d = 2) => {
   const [n, rest = ''] = si(v, u, d).split(' '), pw = rest.endsWith('²') ? '^{2}' : rest.endsWith('³') ? '^{3}' : '';
-  return n + '\\,\\text{' + rest.replace(/[²³]$/, '').replace('µ', 'μ') + '}' + pw;
+  let u2 = rest.replace(/[²³]$/, ''), mu = '';
+  if (/^[µμ]/.test(u2)) { mu = '\\mu'; u2 = u2.slice(1); }
+  return n + '\\,' + mu + (u2 ? '\\text{' + u2 + '}' : '') + pw;
 };
 const SHEET = [
   ['Coulomb-Kraft', 'F = \\dfrac{Q_1 Q_2}{4\\pi\\varepsilon r^2}'],
@@ -1185,8 +1238,9 @@ function renderImgFormulas() {
 }
 function setFP(P, pin) { if (fPinned && pin === undefined) return; fP = P; if (pin !== undefined) fPinned = pin; fMark.visible = fTab && !!fP; if (fP) fMark.position.set(P.x, land ? slice.position.y + heightOf(potential(P.x, slice.position.y, P.z)) + .1 : P.y + .05, P.z); fDirty = true; }
 let fDirty = false;
+let curTab = 'kap';
 function showTab(name) {
-  fTab = name === 'f';
+  fTab = name === 'f'; curTab = name;
   for (const [b, p, n] of [['tK', 'paneK', 'kap'], ['tLab', 'paneLab', 'lab'], ['tF', 'paneF', 'f']]) { $(b).classList.toggle('on', name === n); $(b).setAttribute('aria-selected', name === n); $(p).hidden = name !== n; }
   document.body.classList.toggle('wideF', name !== 'lab'); fMark.visible = fTab && !!fP; fDirty = true;
 }
@@ -1216,13 +1270,20 @@ const probeGeo = new THREE.SphereGeometry(.42, 14, 10);
 // quiet: beim Zurücksetzen neu erzeugt, nicht vom Benutzer gesetzt
 function addProbe(x, y, z, quiet) {
   const p = { x, y, z, x0: x, y0: y, z0: z, vx: 0, vy: 0, vz: 0, trail: [] };
-  p.mesh = new THREE.Mesh(probeGeo, new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false }));
+  p.mesh = new THREE.Mesh(probeGeo, new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false, transparent: true }));
   p.mesh.position.set(x, land ? slice.position.y + heightOf(potential(x, slice.position.y, z)) + 0.35 : y, z);
-  p.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, depthTest: false, transparent: true }));
+  p.line = new THREE.Line2(new THREE.LineGeometry(), trailMat); p.line.frustumCulled = false; p.line.visible = false;
   p.line.renderOrder = 10; p.mesh.renderOrder = 11; scene.add(p.mesh, p.line); probes.push(p);
   if (!quiet) { if (anim.snap) anim.snap.pr.push([x, y, z]); if (!anim.on) play(true); syncAnim(); }
 }
-function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); p.mesh.material.dispose(); p.line.material.dispose(); }
+function dropProbe(p) { scene.remove(p.mesh, p.line); p.line.geometry.dispose(); p.mesh.material.dispose(); }
+// Spur als Schweif: hinten dunkel (bei additiver Mischung unsichtbar), vorn gold; f blendet die ganze Spur aus
+function drawTrail(p, f = 1) {
+  const n = p.trail.length / 3; if (n < 2) return;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const w = f * (.08 + .92 * (i / (n - 1)) ** 1.6); col[3 * i] = w; col[3 * i + 1] = .82 * w; col[3 * i + 2] = .4 * w; }
+  p.line.geometry.dispose(); const g = new THREE.LineGeometry(); g.setPositions(p.trail); g.setColors(col); p.line.geometry = g; p.line.visible = true;
+}
 // Probeladung ist am Ziel: in einer Ladung, einer Elektrode, im Metall oder weit draußen
 function probeDone(p) {
   if (Math.abs(p.x) > BOUND * 1.4 || Math.abs(p.y) > BOUND * 1.4 || Math.abs(p.z) > BOUND * 1.4) return true;
@@ -1236,7 +1297,11 @@ function probeDone(p) {
 }
 function stepProbes(dt) {
   for (const p of probes) {
-    if (p.dead) continue;
+    if (p.dead) {   // am Ziel: langsam ausblenden
+      const f = Math.max(0, 1 - (p.deadT || 0) / 300); p.mesh.material.opacity = f;
+      if ((p.deadT || 0) % 6 === 0) drawTrail(p, f);
+      continue;
+    }
     for (let s = 0; s < 6; s++) {
       const e = field(p.x, p.y, p.z), a = world === 'cap' ? 1.5e-3 : 4e-4 * EPSR;
       p.vx += e[0] * a * dt / 6; p.vy += e[1] * a * dt / 6; p.vz += e[2] * a * dt / 6;
@@ -1246,7 +1311,7 @@ function stepProbes(dt) {
     const py = land ? slice.position.y + heightOf(potential(p.x, slice.position.y, p.z)) + 0.35 : p.y;
     p.trail.push(p.x, py, p.z); if (p.trail.length > 1800) p.trail.splice(0, 3);
     p.mesh.position.set(p.x, py, p.z);
-    p.line.geometry.dispose(); p.line.geometry = new THREE.BufferGeometry(); p.line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p.trail, 3));
+    drawTrail(p);
     p.dead = probeDone(p);
   }
   probes = probes.filter(p => { if (p.dead) p.deadT = (p.deadT || 0) + 1; if (p.deadT > 360) { dropProbe(p); return false; } return true; });
@@ -1401,6 +1466,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     select(null);
     if (fTab) { const h = slice.visible && ray.intersectObject(slice)[0]; if (h) { const pin = !fPinned; fPinned = false; setFP(realPt(h.point), pin); } }
   }
+  if (drag) dirty = true;   // nach dem Ziehen die Ebene wieder in voller Auflösung
   drag = null; controls.enabled = true;
 });
 renderer.domElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
@@ -1409,7 +1475,7 @@ addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected && world === 'q') { removeCharge(selected); animDirty(); }
   if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); play(!anim.on); }
   if (e.key === 'r' || e.key === 'R') animReset(false);
-  if (e.key === 'h' || e.key === 'H') hud(document.body.classList.contains('nohud'));
+  if (e.key === 'h' || e.key === 'H') hud(document.body.classList.contains('mini'));
 });
 
 // ---------- Bedienfeld ----------
@@ -1464,8 +1530,11 @@ $('vForce').onchange = () => { dirty = true; };
 $('h').oninput = () => { $('hv').textContent = (+$('h').value).toFixed(1) + ' cm'; slice.position.y = +$('h').value; dirty = true; };
 $('lpn').oninput = () => { $('lv').textContent = $('lpn').value; dirty = true; };
 $('h').oninput(); $('lpn').oninput(); $('epsr').oninput();
-function hud(show) { document.body.classList.toggle('nohud', !show); resize(); }
+// Menü an die Seite einklappen: Es bleibt eine schmale Leiste mit den drei Reitern
+function hud(show) { document.body.classList.toggle('mini', !show); syncRail(); }
+function syncRail() { document.querySelectorAll('#rail [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab)); }
 $('close').onclick = () => hud(false); $('open').onclick = () => hud(true);
+document.querySelectorAll('#rail [data-tab]').forEach(b => { b.onclick = () => { showTab(b.dataset.tab); hud(true); }; });
 
 // ---------- Welt wechseln: freie Ladungen, Kondensator oder Spiegelladung ----------
 const GNOTE_Q = $('gNote').textContent;
@@ -1684,7 +1753,7 @@ function loop(now) {
   }
   if (fDirty) { renderFormulas(); fDirty = false; }
   charges.forEach(c => c.ring.lookAt(camera.position));
-  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+  applyOffset(false); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 
 const snap = () => ({ world, cap: CAP, img: IMG, charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });

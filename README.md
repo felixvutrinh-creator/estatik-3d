@@ -117,7 +117,14 @@ Messwerkzeuge:
   negative Trichter, Äquipotentiallinien sind Höhenlinien. Probeladungen (+) rollen bergab, Ladungen bleiben ziehbar.
 - **Formeln-Tab:** alle Grundformeln (φ, E, D, ρ, U, F, W, C, Gauß) kompakt, darunter die Rechnung mit eingesetzten
   Zahlen für den Punkt P unter dem Mauszeiger. Klick auf die Ebene hält P fest, nochmal klicken löst ihn.
-- Menü schließbar (× oder Taste H).
+- **Menü einklappen:** Pfeil oben im Menü oder Taste H. Es gleitet zur Seite (am Handy nach unten), übrig bleibt
+  eine schmale Leiste mit Kapitel, Labor und Formeln; ein Klick darauf öffnet das Menü direkt im passenden Tab.
+  Die Szene rückt jeweils in die Mitte des freien Bereichs.
+
+Darstellung: Feld- und Spurlinien als echte Linien mit fester Pixelbreite und Kantenglättung (three.js `Line2`),
+Probeladungen ziehen eine ausblendende Leuchtspur. Die Ebene rechnet mit 512 × 512 Punkten, die
+Äquipotentiallinien sind geglättet. Beim Ziehen und während der Bewegung rechnet die Ebene in halber
+Auflösung, danach wieder scharf.
 
 Lokal starten (three.js kommt vom CDN, daher über einen Server statt als Datei öffnen):
 
