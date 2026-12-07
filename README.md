@@ -82,6 +82,10 @@ Messwerkzeuge:
 - **Kapazität:** für +Q/−Q als zwei Leiterkugeln (a = 1 cm) C = Q/U; für eine einzelne Ladung C gegen unendlich = 4πε a.
 - **Medium:** ε_r-Regler; E, φ und Kräfte sinken, D bleibt gleich.
 - **Ebene:** zeigt wahlweise φ, |E|, |D| oder die Raumladungsdichte ρ von Ladungswolken.
+- **Höhenlandschaft:** die φ-Ebene als Gebirge, Höhe = Potential (nicht Ort). Positive Ladungen sind Berge,
+  negative Trichter, Äquipotentiallinien sind Höhenlinien. Probeladungen (+) rollen bergab, Ladungen bleiben ziehbar.
+- **Formeln-Tab:** alle Grundformeln (φ, E, D, ρ, U, F, W, C, Gauß) kompakt, darunter die Rechnung mit eingesetzten
+  Zahlen für den Punkt P unter dem Mauszeiger. Klick auf die Ebene hält P fest, nochmal klicken löst ihn.
 - Menü schließbar (× oder Taste H).
 
 Lokal starten (three.js kommt vom CDN, daher über einen Server statt als Datei öffnen):
