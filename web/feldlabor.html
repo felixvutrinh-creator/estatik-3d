@@ -74,7 +74,19 @@ body.wideF #panel{width:400px}
 .fs{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px;align-items:baseline}
 .fs span:nth-child(odd){color:var(--mute)}
 #pinInfo{font-size:13px;color:var(--mute);margin:4px 0}
+[hidden]{display:none!important}
+.seg{display:flex;gap:6px;margin:4px 0 8px}
+.seg button{flex:1;padding:8px 6px}
+#kList h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
+.ch{display:flex;gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:9px;padding:7px 8px;min-height:38px}
+.ch .n{color:var(--mute);font-variant-numeric:tabular-nums;width:36px;flex:none}
+.ch.on{background:rgba(217,236,255,.1);border-color:rgba(217,236,255,.25)}
+.chx{padding:2px 6px 12px 54px;font-size:13.5px}
+.chx p{margin:4px 0 8px}
+.chx .m{margin:8px 0;overflow-x:auto;overflow-y:hidden}
+.chx .try{color:var(--mute);font-size:13px}
 @media(max-width:700px){
+.chx{padding-left:10px}
 body.wideF #panel{width:auto}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48%;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #legend{display:none}
@@ -89,11 +101,17 @@ h1{font-size:22px}}
 <aside id="panel">
 <button id="close" aria-label="Menü schließen" title="Menü schließen (H)">×</button>
 <h1>Feldlabor</h1>
-<p class="lead">Ziehe die Ladungen durch den Raum. Feld, Potential, Kräfte und Messwerte rechnen live mit.</p>
-<div class="tabs" role="tablist"><button id="tLab" class="on" role="tab">Labor</button><button id="tF" role="tab">Formeln</button></div>
-<div id="paneLab">
+<p class="lead">Wähle ein Kapitel oder baue im Labor selbst. Feld, Potential und Messwerte rechnen live mit.</p>
+<div class="tabs" role="tablist"><button id="tK" class="on" role="tab">Kapitel</button><button id="tLab" role="tab">Labor</button><button id="tF" role="tab">Formeln</button></div>
+<div id="paneK">
+<p class="note" style="margin-top:0">Kapitel antippen: Die Szene lädt, darunter steht, worauf du achten sollst.</p>
+<div id="kList"></div>
+</div>
+<div id="paneLab" hidden>
 
-<details open><summary>Szene und Ladungen</summary>
+<details open><summary>Szene</summary>
+<div class="seg"><button id="wQ" class="on">Freie Ladungen</button><button id="wC">Kondensator</button></div>
+<div id="qCtl">
 <div class="row" id="presets"></div>
 <div class="row"><button class="add-p" id="addP">+ positiv</button><button class="add-m" id="addM">− negativ</button><button id="addC">Wolke</button></div>
 <section class="card" id="sel" hidden>
@@ -108,6 +126,20 @@ h1{font-size:22px}}
 </dl>
 <div class="row" style="margin:8px 0 0"><button id="del">Ladung löschen</button></div>
 </section>
+</div>
+<div id="capCtl" hidden>
+<div class="seg" id="capType"><button data-t="plate">Platte</button><button data-t="cyl">Zylinder</button><button data-t="sph">Kugel</button></div>
+<div class="sl"><span>Spannung U</span><b id="cUv"></b><input type="range" id="cU" min="10" max="1000" step="10" value="100" aria-label="Spannung U"></div>
+<label class="tg"><input type="checkbox" id="cLock"> Quelle abklemmen: Q bleibt fest</label>
+<div id="geo"></div>
+<label for="cDiel" class="note" style="display:block;margin:6px 0 4px">Füllung</label>
+<select id="cDiel"><option value="one">Ein Dielektrikum</option><option value="series">Zwei Schichten in Reihe</option><option value="parallel">Zwei Hälften parallel</option><option value="metal">Metall im Spalt (Influenz)</option></select>
+<div class="sl"><span id="e1l">ε<sub>r</sub></span><b id="e1v"></b><input type="range" id="e1" min="1" max="10" step="0.5" aria-label="epsilon r 1"></div>
+<div class="sl" id="e2w"><span id="e2l">ε<sub>r2</sub></span><b id="e2v"></b><input type="range" id="e2" min="1" max="10" step="0.5" aria-label="epsilon r 2"></div>
+<div class="sl" id="spw"><span id="spl">Grenze der Schichten</span><b id="spv"></b><input type="range" id="sp" min="0.1" max="0.9" step="0.05" aria-label="Lage der Grenze"></div>
+<div class="seg" id="lineType"><button data-l="E">E-Linien</button><button data-l="D">D-Linien</button></div>
+<section class="card"><dl class="kv" id="capKv"></dl><p class="note" id="capNote"></p></section>
+</div>
 </details>
 
 <details open><summary>Messen</summary>
@@ -124,13 +156,13 @@ h1{font-size:22px}}
 <p class="note" id="uNote">Klicke auf der Ebene erst Punkt A, dann Punkt B.</p>
 </section>
 <section class="card" id="gCard" hidden>
-<div class="sl"><span>Radius der Hülle</span><b id="grv"></b><input type="range" id="gr" min="1" max="16" step="0.5" value="7"></div>
+<div class="sl"><span id="grl">Radius der Hülle</span><b id="grv"></b><input type="range" id="gr" min="1" max="16" step="0.5" value="7"></div>
 <dl class="kv">
 <dt>∮ D·dA (Fluss)</dt><dd id="gF">–</dd>
 <dt>eingeschlossene Ladung</dt><dd id="gQ">–</dd>
 <dt>∮ E·dA</dt><dd id="gE">–</dd>
 </dl>
-<p class="note">Hülle ziehen zum Verschieben. Rot: D zeigt hinaus, blau: hinein. Der Fluss ist immer gleich der eingeschlossenen Ladung, egal wie groß die Hülle ist.</p>
+<p class="note" id="gNote">Hülle ziehen zum Verschieben. Rot: D zeigt hinaus, blau: hinein. Der Fluss ist immer gleich der eingeschlossenen Ladung, egal wie groß die Hülle ist.</p>
 </section>
 <section class="card" id="cCard">
 <b style="font-size:14px">Kapazität</b>
@@ -139,12 +171,12 @@ h1{font-size:22px}}
 </section>
 </details>
 
-<details><summary>Medium</summary>
+<details id="dMed"><summary>Medium</summary>
 <div class="sl"><span>Dielektrikum ε<sub>r</sub></span><b id="ev2"></b><input type="range" id="epsr" min="1" max="10" step="0.5" value="1"></div>
 <p class="note">Höheres ε<sub>r</sub>: E, φ und die Kräfte werden kleiner, D bleibt gleich. Stell die Ebene auf |E| oder |D| und vergleiche.</p>
 </details>
 
-<details><summary>Bewegung</summary>
+<details id="dMove"><summary>Bewegung</summary>
 <div class="row">
 <button class="wide" id="run">Kräfte wirken lassen</button>
 <button class="wide" id="probe">Probeladung setzen</button>
@@ -158,6 +190,7 @@ h1{font-size:22px}}
 <option value="E">Elektrische Feldstärke |E|</option>
 <option value="D">Elektrische Flussdichte |D|</option>
 <option value="rho">Raumladungsdichte ρ</option>
+<option value="w">Energiedichte w = ½ E·D</option>
 </select>
 <label class="tg" style="margin-top:6px"><input type="checkbox" id="vSlice" checked> Ebene anzeigen</label>
 <label class="tg"><input type="checkbox" id="vLand"> Höhenlandschaft: Höhe = φ</label>
@@ -184,7 +217,7 @@ h1{font-size:22px}}
 </div>
 <div id="paneF" hidden>
 <details><summary>Formelsammlung</summary><div class="fs" id="fSheet"></div></details>
-<h3>Rechnung am Punkt P</h3>
+<h3 id="fHead">Rechnung am Punkt P</h3>
 <p id="pinInfo">Fahre mit der Maus über die Ebene. Klick auf die Ebene hält den Punkt fest.</p>
 <div id="fLive"></div>
 </div>
@@ -209,8 +242,14 @@ const rad = q => 0.55 + 0.22 * Math.sqrt(Math.abs(q));
 let EPSR = 1;
 let charges = [], probes = [];
 let selected = null, running = false, dirty = true, tool = null;   // tool: 'probe' | 'u' | null
+let world = 'q';      // 'q' freie Ladungen, 'cap' Kondensator
 
-function field(x, y, z, skip) {
+// Feld und Potential der aktuellen Welt. E in V/m, phi in V (NaN = außerhalb des Modells)
+function field(x, y, z, skip) { return world === 'cap' ? capField(x, y, z) : fieldQ(x, y, z, skip); }
+function potential(x, y, z) { if (world !== 'cap') return potQ(x, y, z); const c = capAt(x, y, z); return c ? c.phi : NaN; }
+function epsAt(x, y, z) { if (world !== 'cap') return EPS0 * EPSR; const c = capAt(x, y, z); return c && isFinite(c.er) ? EPS0 * c.er : EPS0; }   // F/m
+
+function fieldQ(x, y, z, skip) {
   let ex = 0, ey = 0, ez = 0;
   for (const c of charges) {
     if (c === skip) continue;
@@ -221,7 +260,7 @@ function field(x, y, z, skip) {
   }
   return [ex / EPSR, ey / EPSR, ez / EPSR];
 }
-function potential(x, y, z) {
+function potQ(x, y, z) {
   let p = 0;
   for (const c of charges) {
     const r = Math.hypot(x - c.x, y - c.y, z - c.z);
@@ -230,6 +269,7 @@ function potential(x, y, z) {
   return p / EPSR;
 }
 function rhoAt(x, y, z) {        // C/m^3
+  if (world === 'cap') return 0;
   let s = 0;
   for (const c of charges) if (c.R > 0 && Math.hypot(x - c.x, y - c.y, z - c.z) < c.R) s += rhoOf(c);
   return s;
@@ -237,8 +277,83 @@ function rhoAt(x, y, z) {        // C/m^3
 const rhoOf = c => c.R > 0 ? c.q * 1e-9 / (4 / 3 * Math.PI * (c.R * 0.01) ** 3) : Infinity;
 const Dfrom = E => E.map(v => v * EPS0 * EPSR);   // C/m^2
 
+// ---------- Kondensator: ideal, ohne Randfeld ----------
+// Koordinate s (cm) läuft von der +Elektrode (phi = U) zur −Elektrode (phi = 0).
+// Platte: s = x + d/2, Zylinder (Achse y): s = Abstand zur Achse, Kugel: s = r.
+const CAP_DEF = { plate: { d: 8, a: 24 }, cyl: { ri: 2, ra: 10, l: 30 }, sph: { ri: 3, ra: 12 } };
+const CAP = { type: 'plate', U: 100, lock: false, Qlock: 0, diel: 'one', e1: 1, e2: 4, split: 0.5, lines: 'E', ...JSON.parse(JSON.stringify(CAP_DEF)) };
+const fmtE = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+let K = null;   // abgeleitete Größen in SI
+function capCompute() {
+  const t = CAP.type, g = CAP[t], cm = 0.01, k = { type: t };
+  if (t === 'plate') { k.s0 = 0; k.s1 = g.d; k.A = (g.a * cm) ** 2; } else { k.s0 = g.ri; k.s1 = g.ra; }
+  k.l = t === 'cyl' ? g.l * cm : 0;
+  // Fläche der Gaußfläche A(s) in m² und Integral ∫ ds / A(s) in 1/m (s in m)
+  k.G = t === 'plate' ? () => k.A : t === 'cyl' ? s => 2 * Math.PI * s * k.l : s => 4 * Math.PI * s * s;
+  k.Ig = t === 'plate' ? (a, b) => (b - a) / k.A : t === 'cyl' ? (a, b) => Math.log(b / a) / (2 * Math.PI * k.l) : (a, b) => (1 / a - 1 / b) / (4 * Math.PI);
+  const s0 = k.s0, s1 = k.s1, w = s1 - s0;
+  k.par = CAP.diel === 'parallel';
+  if (CAP.diel === 'series') { const m = s0 + CAP.split * w; k.layers = [{ lo: s0, hi: m, er: CAP.e1 }, { lo: m, hi: s1, er: CAP.e2 }]; }
+  else if (CAP.diel === 'metal') { const m = s0 + Math.min(Math.max(CAP.split, .2), .8) * w, h = w * .12; k.layers = [{ lo: s0, hi: m - h, er: CAP.e1 }, { lo: m - h, hi: m + h, er: Infinity, metal: true }, { lo: m + h, hi: s1, er: CAP.e1 }]; }
+  else k.layers = [{ lo: s0, hi: s1, er: CAP.e1 }];
+  k.layers.forEach((L, i, a) => { L.name = L.metal ? 'Metall' : a.length === 1 ? 'Spalt' : CAP.diel === 'metal' ? (i ? 'Spalt hinter dem Metall' : 'Spalt vor dem Metall') : `Schicht ${i + 1}`; });
+  k.IgT = k.Ig(s0 * cm, s1 * cm);
+  if (k.par) { k.halves = [CAP.e1, CAP.e2].map(er => ({ er, C: EPS0 * er / (2 * k.IgT) })); k.C = k.halves[0].C + k.halves[1].C; }
+  else { k.layers.forEach(L => { L.inv = L.metal ? 0 : k.Ig(L.lo * cm, L.hi * cm) / (EPS0 * L.er); }); k.C = 1 / k.layers.reduce((a, L) => a + L.inv, 0); }
+  if (CAP.lock) { k.Q = CAP.Qlock; k.U = k.Q / k.C; } else { k.U = CAP.U; k.Q = k.C * k.U; }
+  if (k.par) k.halves.forEach(h => { h.Q = h.C * k.U; }); else k.layers.forEach(L => { L.U = k.Q * L.inv; });
+  k.W = 0.5 * k.Q * k.U;
+  K = k;
+}
+function capLocal(x, y, z) {
+  const t = K.type, g = CAP[t];
+  if (t === 'plate') return { s: x + g.d / 2, dir: [1, 0, 0], ok: Math.abs(y) <= g.a / 2 && Math.abs(z) <= g.a / 2, half: z < 0 ? 0 : 1 };
+  if (t === 'cyl') { const r = Math.hypot(x, z) || 1e-9; return { s: r, dir: [x / r, 0, z / r], ok: Math.abs(y) <= g.l / 2, half: z < 0 ? 0 : 1 }; }
+  const r = Math.hypot(x, y, z) || 1e-9; return { s: r, dir: [x / r, y / r, z / r], ok: true, half: z < 0 ? 0 : 1 };
+}
+// Zustand an einem Ort: phi in V, E in V/m, D in C/m², er; null = nicht modelliert (Randfeld)
+function capAt(x, y, z) {
+  const L = capLocal(x, y, z), s = L.s, cm = 0.01;
+  if (!L.ok) return null;
+  if (s < K.s0) return K.type === 'plate' ? null : { L, s, phi: K.U, E: 0, D: 0, er: Infinity, where: 'Innenelektrode (Leiter)' };
+  if (s > K.s1) return K.type === 'plate' ? null : { L, s, phi: 0, E: 0, D: 0, er: 1, where: 'außerhalb der Außenelektrode' };
+  const sm = Math.max(s, 1e-4) * cm, A = K.G(sm);
+  if (K.par) {
+    const h = K.halves[L.half], D = h.Q / (A / 2);
+    return { L, s, phi: K.U * (1 - K.Ig(K.s0 * cm, sm) / K.IgT), E: D / (EPS0 * h.er), D, er: h.er, where: `Hälfte ${L.half + 1}` };
+  }
+  let phi = K.U;
+  for (let i = 0; i < K.layers.length; i++) {
+    const Ly = K.layers[i];
+    if (s > Ly.hi && i < K.layers.length - 1) { phi -= Ly.U; continue; }
+    if (Ly.metal) return { L, s, phi, E: 0, D: 0, er: Infinity, where: 'im Metall' };
+    phi -= K.Q * K.Ig(Ly.lo * cm, sm) / (EPS0 * Ly.er);
+    const D = K.Q / A;
+    return { L, s, phi, E: D / (EPS0 * Ly.er), D, er: Ly.er, where: Ly.name };
+  }
+}
+function capField(x, y, z) { const c = capAt(x, y, z); return c && c.E ? c.L.dir.map(v => v * c.E) : [0, 0, 0]; }
+// Bereiche (Schichten oder Hälften) mit Werten am inneren Rand
+function capRegions() {
+  const cm = 0.01;
+  if (K.par) return K.halves.map((h, i) => { const A = K.G(K.s0 * cm) / 2, D = h.Q / A; return { name: `Hälfte ${i + 1}`, er: h.er, at: K.s0, U: K.U, Q: h.Q, D, E: D / (EPS0 * h.er), C: h.C, W: .5 * h.C * K.U ** 2 }; });
+  return K.layers.map(L => { const D = L.metal ? 0 : K.Q / K.G(L.lo * cm); return { name: L.name, er: L.er, metal: L.metal, at: L.lo, U: L.U, D, E: L.metal ? 0 : D / (EPS0 * L.er), C: L.metal ? Infinity : 1 / L.inv, W: .5 * K.Q * L.U }; });
+}
+// Kraft auf die +Elektrode bzw. Druck, und Zug an der Grenzfläche zweier Dielektrika
+function capForce() {
+  const R = capRegions(), cm = 0.01, out = {};
+  const touch = K.par ? R : [R[0]];
+  if (K.type === 'plate') { out.F = touch.reduce((a, r) => a + .5 * r.E * r.D * K.A * (K.par ? .5 : 1), 0); out.label = 'Kraft zwischen den Platten'; out.text = si(out.F, 'N'); }
+  else { out.p = touch.map(r => .5 * r.E * r.D); out.label = 'Druck auf die Innenelektrode'; out.text = out.p.map(p => si(p, 'N/m²')).join(' / '); }
+  if (CAP.diel === 'series') { const D = K.Q / K.G(K.layers[0].hi * cm); out.pI = .5 * D * D * Math.abs(1 / (EPS0 * CAP.e1) - 1 / (EPS0 * CAP.e2)); }
+  if (CAP.diel === 'parallel') { const E = R[0].E; out.pI = .5 * E * E * EPS0 * Math.abs(CAP.e2 - CAP.e1); }
+  if (out.pI !== undefined) out.ifc = out.pI > 0 ? `${si(out.pI, 'N/m²')} → zum εr = ${fmtE(Math.min(CAP.e1, CAP.e2))}` : '0 (gleiches ε)';
+  return out;
+}
+
 // ---------- Formatierung ----------
 const si = (v, unit, digits = 2) => {
+  if (v !== v) return '–';
   const a = Math.abs(v); if (!isFinite(v)) return '∞';
   const P = [[1e-12, 'p'], [1e-9, 'n'], [1e-6, 'µ'], [1e-3, 'm'], [1, ''], [1e3, 'k'], [1e6, 'M']];
   let p = P[0]; for (const q of P) if (a >= q[0] * 0.9999) p = q;
@@ -359,6 +474,9 @@ function buildLines() {
   };
   charges.forEach((c, k) => { if (c.q > 0) fib(Math.round(lpn * c.q), k * 1.7).forEach(d => { const L = trace(c, d, 1); if (L.end) ended.set(L.end, (ended.get(L.end) || 0) + 1); emit(L, 1); }); });
   charges.forEach((c, k) => { if (c.q < 0) { const need = Math.round(lpn * -c.q) - (ended.get(c) || 0); if (need > 0) fib(need, k * 2.3).forEach(d => emit(trace(c, d, -1), -1)); } });
+  setLines(pos, col, nh); heads.material.color.set(0xd9ecff);
+}
+function setLines(pos, col, nh) {
   lines.geometry.dispose();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -377,7 +495,9 @@ const slice = new THREE.Mesh(new THREE.PlaneGeometry(SL, SL, SEG, SEG), flatMat)
 slice.rotation.x = -Math.PI / 2; scene.add(slice);
 let land = false;
 // Höhe der Landschaft in cm aus phi: gestaucht, damit die Trichter nicht unendlich tief werden
-const heightOf = phi => Math.max(-11, Math.min(11, 3.2 * Math.asinh(phi / 120)));
+const heightOf = phi => phi !== phi ? 0 : Math.max(-11, Math.min(11, 3.2 * Math.asinh(phi / (world === 'cap' ? 30 : 120))));
+// Farbwert −1..1 für phi: Ladungen symmetrisch um 0, Kondensator 0 (−Elektrode) bis U (+Elektrode)
+const phiT = v => world === 'cap' ? v / K.U : Math.tanh(v * EPSR / 400);
 function buildLand() {
   const pa = slice.geometry.attributes.position, y = slice.position.y;
   for (let i = 0; i < pa.count; i++) pa.setZ(i, land ? heightOf(potential(pa.getX(i), y, -pa.getY(i))) : 0);
@@ -391,12 +511,23 @@ const MODES = {
   E: { title: 'Feldstärke |E|, log', unit: 'V/m', a: 1, b: 5.5 },
   D: { title: 'Flussdichte |D|, log', unit: 'C/m²', a: -10, b: -5.5 },
   rho: { title: 'Raumladungsdichte ρ', unit: 'C/m³' },
+  w: { title: 'Energiedichte w = ½E·D, log', unit: 'J/m³', a: -8, b: -1 },
 };
 let rhoMax = 1;
+// Log-Skala für |E|, |D|, w; im Kondensator an die tatsächlichen Werte angepasst
+function logRange(m) {
+  const M = MODES[m];
+  if (world !== 'cap') return M;
+  const mx = Math.max(...capRegions().map(r => m === 'E' ? r.E : m === 'D' ? r.D : .5 * r.E * r.D), 1e-30), top = Math.log10(mx);
+  return { ...M, a: top - 1.6, b: top + .05, title: M.title.replace(', log', '') };
+}
 function colorbar() {
-  const m = $('mode').value, M = MODES[m];
+  const m = $('mode').value, M = m === 'E' || m === 'D' || m === 'w' ? logRange(m) : MODES[m];
   $('cbT').textContent = 'Ebene: ' + M.title;
-  if (m === 'phi' || m === 'rho') {
+  if (m === 'phi' && world === 'cap') {
+    $('cbB').style.background = 'linear-gradient(90deg,#20263a,#ff4b55)';
+    $('cb0').textContent = '0 V (−Elektrode)'; $('cb1').textContent = si(K.U, 'V', 0) + ' (+)';
+  } else if (m === 'phi' || m === 'rho') {
     $('cbB').style.background = 'linear-gradient(90deg,#3c5cff,#20263a 50%,#ff4b55)';
     const s = m === 'phi' ? 400 / EPSR : rhoMax;
     $('cb0').textContent = si(-s, M.unit, 0); $('cb1').textContent = '+' + si(s, M.unit, 0);
@@ -406,19 +537,22 @@ function colorbar() {
   }
 }
 function buildSlice() {
-  const y = slice.position.y, d = img.data, m = $('mode').value;
+  const y = slice.position.y, d = img.data, m = $('mode').value, cap = world === 'cap', NOL = -1e9, LR = m === 'E' || m === 'D' || m === 'w' ? logRange(m) : null;
   rhoMax = Math.max(1e-9, ...charges.filter(c => c.R > 0).map(c => Math.abs(rhoOf(c))));
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const x = -BOUND + (i + .5) * SL / RES, z = -BOUND + (j + .5) * SL / RES, n = j * RES + i;
-    if (m === 'phi') { val[n] = potential(x, y, z); lev[n] = Math.floor(Math.asinh(val[n] * EPSR / 40) * 2); }
+    if (cap) { const c = capAt(x, y, z); val[n] = !c ? NaN : m === 'phi' ? c.phi : m === 'E' ? c.E : m === 'D' ? c.D : m === 'w' ? .5 * c.E * c.D : 0; }
+    else if (m === 'phi') val[n] = potential(x, y, z);
     else if (m === 'rho') val[n] = rhoAt(x, y, z);
-    else { const e = field(x, y, z), a = Math.hypot(...e); val[n] = m === 'E' ? a : a * EPS0 * EPSR; }
+    else { const e = field(x, y, z), a = Math.hypot(...e); val[n] = m === 'E' ? a : m === 'D' ? a * EPS0 * EPSR : .5 * a * a * EPS0 * EPSR; }
+    if (m === 'phi') lev[n] = val[n] !== val[n] ? NOL : cap ? Math.floor(val[n] / K.U * 10 + 1e-6) : Math.floor(Math.asinh(val[n] * EPSR / 40) * 2);
   }
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const n = j * RES + i, k = n * 4, v = val[n];
+    if (v !== v) { d[k + 3] = 0; continue; }    // außerhalb des Modells: durchsichtig
     if (m === 'phi') {
-      const t = Math.tanh(v * EPSR / 400);
-      const iso = (i + 1 < RES && lev[n + 1] !== lev[n]) || (j + 1 < RES && lev[n + RES] !== lev[n]);
+      const t = phiT(v), L = lev[n], a1 = i + 1 < RES ? lev[n + 1] : L, a2 = j + 1 < RES ? lev[n + RES] : L;
+      const iso = (a1 !== L && a1 !== NOL) || (a2 !== L && a2 !== NOL);
       if (iso) { d[k] = t > 0 ? 255 : 190; d[k + 1] = 200; d[k + 2] = t < 0 ? 255 : 190; d[k + 3] = land ? 255 : 210; continue; }
       if (land) {   // Landschaft: neutral grau bei phi = 0, kräftig nur wo |phi| groß ist
         const w = Math.abs(t) ** 0.7, c = t > 0 ? [255, 75, 85] : [60, 141, 255];
@@ -429,7 +563,7 @@ function buildSlice() {
       const t = v / rhoMax;
       d[k] = t > 0 ? 255 : 60; d[k + 1] = 80; d[k + 2] = t < 0 ? 255 : 90; d[k + 3] = v === 0 ? 10 : 70 + 150 * Math.abs(t);
     } else {
-      const M = MODES[m], t = Math.min(Math.max((Math.log10(v || 1e-20) - M.a) / (M.b - M.a), 0), 1), c = heat(t);
+      const M = LR, t = Math.min(Math.max((Math.log10(v || 1e-20) - M.a) / (M.b - M.a), 0), 1), c = heat(t);
       d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 40 + 200 * t;
     }
   }
@@ -501,6 +635,130 @@ function updateGauss() {
   ca.needsUpdate = true;
 }
 
+// ---------- Kondensator: 3D-Objekte ----------
+const capGroup = new THREE.Group(); scene.add(capGroup);
+function clearGroup(g) {
+  g.children.slice().forEach(o => { g.remove(o); o.traverse(n => { if (!n.isSprite) n.geometry?.dispose(); if (n.material) { n.material.map?.dispose(); n.material.dispose(); } }); });
+}
+function label(text, color = '#e8ecf4') {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 64; const x = c.getContext('2d');
+  x.font = '600 34px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 7; x.strokeStyle = 'rgba(7,9,15,.9)'; x.strokeText(text, 160, 34); x.fillStyle = color; x.fillText(text, 160, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  s.scale.set(6, 1.2, 1); s.renderOrder = 15; return s;
+}
+// Fläche konstanter Koordinate s (cm); half: null ganz, 0 (z < 0) oder 1 (z ≥ 0)
+function faceGeo(s, half) {
+  const g = CAP[K.type];
+  if (K.type === 'plate') {
+    const geo = new THREE.PlaneGeometry(half == null ? g.a : g.a / 2, g.a); geo.rotateY(Math.PI / 2);
+    geo.translate(s - g.d / 2, 0, half == null ? 0 : half ? g.a / 4 : -g.a / 4); return geo;
+  }
+  if (K.type === 'cyl') return half == null ? new THREE.CylinderGeometry(s, s, g.l, 72, 1, true) : new THREE.CylinderGeometry(s, s, g.l, 40, 1, true, half ? -Math.PI / 2 : Math.PI / 2, Math.PI);
+  return half == null ? new THREE.SphereGeometry(s, 48, 32) : new THREE.SphereGeometry(s, 32, 32, half ? 0 : Math.PI, Math.PI);
+}
+function buildCap() {
+  clearGroup(capGroup);
+  if (world !== 'cap') return;
+  const t = K.type, g = CAP[t];
+  const el = (geo, col, op = 1) => new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(.3), roughness: .4, metalness: .3, transparent: op < 1, opacity: op, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide, depthWrite: op === 1 }));
+  const tag = (txt, col, x, y, z) => { const s = label(txt, col); s.position.set(x, y, z); capGroup.add(s); };
+  if (t === 'plate') {
+    const p = el(new THREE.BoxGeometry(.4, g.a, g.a), 0xff4b55, .55), n = el(new THREE.BoxGeometry(.4, g.a, g.a), 0x3c8dff, .55);
+    p.position.x = -g.d / 2 - .2; n.position.x = g.d / 2 + .2; capGroup.add(p, n);
+    tag('+Q · φ = U', '#ff9aa1', -g.d / 2 - .2, g.a / 2 + 1.6, 0); tag('−Q · φ = 0', '#9cc4ff', g.d / 2 + .2, -g.a / 2 - 1.6, 0);
+  } else if (t === 'cyl') {
+    capGroup.add(el(new THREE.CylinderGeometry(g.ri, g.ri, g.l, 48), 0xff4b55), el(new THREE.CylinderGeometry(g.ra, g.ra, g.l, 72, 1, true), 0x3c8dff, .18));
+    tag('+Q · φ = U', '#ff9aa1', 0, g.l / 2 + 1.6, 0); tag('−Q · φ = 0', '#9cc4ff', g.ra, -g.l / 2 - 1.6, 0);
+  } else {
+    capGroup.add(el(new THREE.SphereGeometry(g.ri, 40, 28), 0xff4b55), el(new THREE.SphereGeometry(g.ra, 56, 36), 0x3c8dff, .12));
+    tag('+Q · φ = U', '#ff9aa1', 0, g.ri + 1.4, 0); tag('−Q · φ = 0', '#9cc4ff', 0, g.ra + 1.6, 0);
+  }
+  // Dielektrika und Metall: Flächen tragen gebundene bzw. influenzierte Ladung (blau zur +Elektrode, rot gegenüber)
+  const regs = K.par ? K.halves.map((h, i) => ({ lo: K.s0, hi: K.s1, er: h.er, half: i })) : K.layers.map(L => ({ ...L, half: null }));
+  regs.forEach(R => {
+    if (R.er === 1 && (CAP.diel === 'one' || CAP.diel === 'metal')) return;
+    if (R.er > 1 || R.metal) {
+      const op = R.metal ? .55 : .08 + .4 * (1 - 1 / R.er);
+      [[R.lo + .06, R.metal ? 0x5d7fc4 : 0x3c8dff], [R.hi - .06, R.metal ? 0xc46d78 : 0xff4b55]].forEach(([s, col]) =>
+        capGroup.add(new THREE.Mesh(faceGeo(s, R.half), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }))));
+    }
+    const sc = (R.lo + R.hi) / 2, txt = R.metal ? 'Metall' : 'εr = ' + fmtE(R.er);
+    if (t === 'plate') tag(txt, '#ffd166', sc - g.d / 2, g.a / 2 - 1.2, R.half == null ? 0 : R.half ? g.a / 4 : -g.a / 4);
+    else if (t === 'cyl') tag(txt, '#ffd166', R.half == null ? sc : 0, g.l / 2 + .9, R.half == null ? 0 : R.half ? sc : -sc);
+    else tag(txt, '#ffd166', R.half == null ? sc * .71 : 0, sc * .71, R.half == null ? 0 : R.half ? sc * .71 : -sc * .71);
+  });
+}
+// Feldlinien: Anzahl je Bereich proportional zum Fluss von E bzw. D
+function buildCapLines() {
+  const t = K.type, g = CAP[t], useD = CAP.lines === 'D', pos = [], col = [], cm = 0.01;
+  const cl = useD ? [.82, .66, 1] : [.85, .93, 1];
+  heads.material.color.setRGB(...cl);
+  const regs = K.par ? K.halves.map((h, i) => ({ lo: K.s0, hi: K.s1, half: i, er: h.er, frac: .5, Q: h.Q }))
+    : K.layers.filter(L => !L.metal).map(L => ({ lo: L.lo, hi: L.hi, half: null, er: L.er, frac: 1, Q: K.Q }));
+  regs.forEach(R => { R.flux = useD ? R.Q : R.Q / (EPS0 * R.er); });   // Fluss von D (C) bzw. E (V·m) durch den Bereich
+  const ref = Math.max(...regs.map(R => R.flux / R.frac)), Ntot = t === 'plate' ? 64 : t === 'cyl' ? 20 : 80;
+  let nh = 0;
+  const seg = (a, b) => { pos.push(...a, ...b); col.push(...cl, ...cl); };
+  const head = (p, d) => { if (nh >= 3000) return; tmpV.set(...d).normalize(); tmpQ.setFromUnitVectors(UP, tmpV); tmpM.compose(new THREE.Vector3(...p), tmpQ, one); heads.setMatrixAt(nh++, tmpM); };
+  regs.forEach(R => {
+    const N = Math.max(1, Math.round(Ntot * R.flux / ref));
+    if (t === 'plate') {
+      const wz = g.a * R.frac, wy = g.a, z0 = R.half === 1 ? 0 : -g.a / 2, ny = Math.max(1, Math.round(Math.sqrt(N * wy / wz))), nz = Math.max(1, Math.round(N / ny));
+      const x0 = R.lo - g.d / 2, x1 = R.hi - g.d / 2;
+      for (let i = 0; i < ny; i++) for (let j = 0; j < nz; j++) {
+        const y = -wy / 2 + (i + .5) * wy / ny, z = z0 + (j + .5) * wz / nz;
+        seg([x0, y, z], [x1, y, z]); head([(x0 + x1) / 2 - .3, y, z], [1, 0, 0]);
+      }
+    } else if (t === 'cyl') {
+      const a0 = R.half === 0 ? Math.PI : 0, span = R.half == null ? 2 * Math.PI : Math.PI;
+      for (let k = 0; k < 5; k++) {
+        const y = g.l * ((k + .5) / 5 - .5);
+        for (let i = 0; i < N; i++) {
+          const th = a0 + (i + .5 + (k % 2) * .5) * span / N, dx = Math.cos(th), dz = Math.sin(th), sm = (R.lo + R.hi) / 2;
+          seg([R.lo * dx, y, R.lo * dz], [R.hi * dx, y, R.hi * dz]); head([sm * dx, y, sm * dz], [dx, 0, dz]);
+        }
+      }
+    } else {
+      fib(R.half == null ? N : 2 * N, .7).filter(d => R.half == null || (d[2] < 0) === (R.half === 0)).forEach(d => {
+        const sm = (R.lo + R.hi) / 2;
+        seg(d.map(v => v * R.lo), d.map(v => v * R.hi)); head(d.map(v => v * sm), d);
+      });
+    }
+  });
+  setLines(pos, col, nh);
+}
+// Hüllfläche im Kondensator: Platte = Quader um die +Platte, sonst Zylinder bzw. Kugel mit Radius s
+const capGauss = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }));
+capGauss.add(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3 })));
+capGauss.visible = false; scene.add(capGauss);
+function updateCapGauss() {
+  const t = K.type, g = CAP[t], s = +$('gr').value, cm = 0.01;
+  let geo, shape;
+  if (t === 'plate') { const x0 = -g.d / 2 - 1.5, x1 = s - g.d / 2, w = x1 - x0; geo = new THREE.BoxGeometry(w, g.a + 2, g.a + 2); geo.translate(x0 + w / 2, 0, 0); shape = s > g.d ? 'Quader um beide Platten' : 'Quader um die +Platte'; }
+  else if (t === 'cyl') { geo = new THREE.CylinderGeometry(s, s, g.l + 2, 32); shape = `Zylinder mit r = ${s.toFixed(1)} cm`; }
+  else { geo = new THREE.SphereGeometry(s, 20, 12); shape = `Kugel mit r = ${s.toFixed(1)} cm`; }
+  capGauss.geometry.dispose(); capGauss.geometry = geo;
+  const ed = capGauss.children[0]; ed.geometry.dispose(); ed.geometry = t === 'plate' ? new THREE.EdgesGeometry(geo) : new THREE.WireframeGeometry(geo);
+  let fD = 0, fE = 0, Qe = 0;
+  if (s > K.s0 && s < K.s1) {
+    const A = K.G(s * cm), P = t === 'plate' ? [s - g.d / 2, 0, 0] : [s, 0, 0];
+    if (K.par) { Qe = K.Q; [0, 1].forEach(i => { const c = capAt(...(t === 'plate' ? [P[0], 0, i ? g.a / 4 : -g.a / 4] : [0, 0, i ? s : -s])); fD += c.D * A / 2; fE += c.E * A / 2; }); }
+    else { const c = capAt(...P); Qe = isFinite(c.er) ? K.Q : 0; fD = c.D * A; fE = c.E * A; }
+  }
+  $('grv').textContent = s.toFixed(1) + ' cm';
+  $('gF').textContent = si(fD, 'C'); $('gQ').textContent = si(Qe, 'C'); $('gE').textContent = si(fE, 'V·m');
+  $('gNote').textContent = `${shape}. Im Spalt gilt D·A = Q. Liegt die Hülle in einem Leiter oder um beide Elektroden, ist die eingeschlossene freie Ladung 0 und damit auch der Fluss.`;
+}
+function gaussCfg(keep) {
+  const r = $('gr'), old = +r.value;
+  if (world === 'cap') {
+    const g = CAP[K.type];
+    if (K.type === 'plate') { r.min = .5; r.max = g.d + 3; r.step = .25; r.value = keep ? old : g.d * .4; $('grl').textContent = 'Hülle reicht bis (Abstand von der +Platte)'; }
+    else { r.min = .5; r.max = Math.min(g.ra + 4, 21); r.step = .25; r.value = keep ? old : (g.ri + g.ra) / 2; $('grl').textContent = 'Radius der Hülle'; }
+  } else { r.min = 1; r.max = 16; r.step = .5; r.value = keep ? old : 7; $('grl').textContent = 'Radius der Hülle'; }
+}
+
 // ---------- Spannung A -> B ----------
 const mkPin = (label, color) => {
   const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 10), new THREE.MeshBasicMaterial({ color }));
@@ -545,6 +803,16 @@ function updateC() {
   } else note = 'Szene „Dipol“ wählen (genau +Q und −Q), oder eine Punktladung anklicken.';
   kv.innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join(''); $('cNote').innerHTML = note;
 }
+function updateCapCard() {
+  const R = capRegions(), F = capForce(), rows = [['Kapazität C', si(K.C, 'F')], ['Ladung Q', si(K.Q, 'C')], ['Spannung U', si(K.U, 'V')]];
+  R.forEach(r => rows.push([`${r.name}${r.metal ? '' : ' (εr ' + fmtE(r.er) + ')'}`, r.metal ? 'E = 0' : `${si(r.U, 'V', 1)} · ${si(r.E, 'V/m')}`]));
+  rows.push(['Energie W = ½CU²', si(K.W, 'J')], [F.label, F.text]);
+  if (F.ifc) rows.push(['Zug an der Grenzfläche', F.ifc]);
+  $('capKv').innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('capNote').innerHTML = (K.type === 'plate' ? 'Je Bereich: Teilspannung · Feldstärke.' : 'Je Bereich: Teilspannung · Feldstärke am inneren Rand.')
+    + (CAP.lock ? ' Quelle abgeklemmt: Q bleibt, U = Q/C ändert sich mit der Geometrie.' : ' Ändere U: Q wächst mit, C bleibt gleich.')
+    + ' Ideal gerechnet, ohne Randfeld.';
+}
 
 // ---------- Formeln ----------
 const KAT = typeof katex !== 'undefined';
@@ -567,7 +835,16 @@ const SHEET = [
   ['Energie', 'W = q\\,\\varphi'],
   ['Kapazität', 'C = \\dfrac{Q}{U}'],
   ['Kugel gegen ∞', 'C = 4\\pi\\varepsilon a'],
-  ['Feldenergie', 'W = \\tfrac12 C U^2'],
+  ['Flächenladung', 'D_{n2}-D_{n1} = \\sigma'],
+  ['Leiteroberfläche', 'E = \\dfrac{\\sigma}{\\varepsilon},\\;\\vec E\\perp\\text{Fläche},\\;E_{\\text{innen}}=0'],
+  ['Polarisation', '\\vec D = \\varepsilon_0\\vec E + \\vec P'],
+  ['Grenzfläche', 'D_{n1}=D_{n2},\\;E_{t1}=E_{t2}'],
+  ['Platte', 'C = \\dfrac{\\varepsilon A}{d}'],
+  ['Zylinder', 'C = \\dfrac{2\\pi\\varepsilon l}{\\ln(r_a/r_i)}'],
+  ['Kugel', 'C = \\dfrac{4\\pi\\varepsilon r_i r_a}{r_a-r_i}'],
+  ['Reihe, parallel', '\\tfrac1C=\\sum\\tfrac1{C_i},\\quad C=\\sum C_i'],
+  ['Feldenergie', 'W = \\tfrac12 C U^2 = \\int \\tfrac12\\vec E\\cdot\\vec D\\,dV'],
+  ['Kraft an Fläche', 'p = \\tfrac12 E D,\\quad F = \\dfrac{Q^2}{2\\varepsilon A}'],
 ];
 $('fSheet').innerHTML = SHEET.map(() => '<span></span><span></span>').join('');
 SHEET.forEach((f, i) => { const sp = $('fSheet').children; sp[2 * i].textContent = f[0]; tex(f[1], sp[2 * i + 1]); });
@@ -580,6 +857,7 @@ function fRow(title, src) { const d = document.createElement('div'); d.className
 function renderFormulas() {
   const box = $('fLive');
   if (!fTab) return;
+  if (world === 'cap') return renderCapFormulas();
   if (!fP || !charges.length) { box.innerHTML = ''; return; }
   const P = fP, eps = EPS0 * EPSR, k4 = '4\\pi\\varepsilon';
   $('pinInfo').textContent = `P = (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)}) cm` + (fPinned ? ' · festgehalten (Klick auf die Ebene: lösen)' : ' · Klick auf die Ebene hält P fest');
@@ -615,13 +893,63 @@ function renderFormulas() {
   }
   if (gauss.visible) add('Gauß-Hülle', `\\oint \\vec D\\cdot d\\vec A = ${tv(lastG.flux, 'C')},\\qquad Q_{\\text{ein}} = ${tv(lastG.q, 'C')}`);
 }
+function renderCapFormulas() {
+  const box = $('fLive'); box.innerHTML = '';
+  const add = (title, src) => box.appendChild(fRow(title, src));
+  const k = K, t = k.type, g = CAP[t], R = capRegions(), F = capForce(), e0 = '\\varepsilon_0', M = v => (+v).toFixed(1) + '\\,\\text{cm}', d = CAP.diel;
+  const ser = d === 'series', par = d === 'parallel', met = d === 'metal', one = d === 'one';
+  $('pinInfo').textContent = fP ? `P = (${fP.x.toFixed(1)}, ${fP.y.toFixed(1)}, ${fP.z.toFixed(1)}) cm` + (fPinned ? ' · festgehalten (Klick: lösen)' : ' · Klick auf die Ebene hält P fest')
+    : 'Fahre mit der Maus über die Ebene: ganz unten stehen dann die Werte am Punkt P.';
+  add('Geometrie', t === 'plate' ? `d = ${M(g.d)},\\quad A = a^2 = (${M(g.a)})^2 = ${(g.a * g.a).toFixed(0)}\\,\\text{cm}^2` : `r_i = ${M(g.ri)},\\quad r_a = ${M(g.ra)}` + (t === 'cyl' ? `,\\quad l = ${M(g.l)}` : ''));
+  const rm = k.layers[0].hi, L1 = k.layers[1];
+  add('Füllung', one ? `\\varepsilon_r = ${fmtE(CAP.e1)}`
+    : par ? `\\text{Hälfte 1: }\\varepsilon_{r1} = ${fmtE(CAP.e1)},\\quad\\text{Hälfte 2: }\\varepsilon_{r2} = ${fmtE(CAP.e2)}`
+    : ser ? (t === 'plate' ? `d_1 = ${M(rm - k.s0)},\\ \\varepsilon_{r1} = ${fmtE(CAP.e1)};\\quad d_2 = ${M(k.s1 - rm)},\\ \\varepsilon_{r2} = ${fmtE(CAP.e2)}` : `r_m = ${M(rm)}\\ (\\text{Grenze}),\\quad \\varepsilon_{r1} = ${fmtE(CAP.e1)},\\ \\varepsilon_{r2} = ${fmtE(CAP.e2)}`)
+    : (t === 'plate' ? `\\text{Metall: } t = ${M(L1.hi - L1.lo)},\\quad \\text{Rest: }\\varepsilon_r = ${fmtE(CAP.e1)}` : `\\text{Metallschale } r_1 = ${M(L1.lo)}\\text{ bis } r_2 = ${M(L1.hi)},\\quad \\varepsilon_r = ${fmtE(CAP.e1)}`));
+  const Aex = t === 'plate' ? 'A' : t === 'cyl' ? '2\\pi r l' : '4\\pi r^2', Dr = t === 'plate' ? 'D' : 'D(r)';
+  add('1. Q → D mit Gauß', par ? `Q = Q_1 + Q_2,\\qquad D_k = \\frac{Q_k}{${Aex}/2}`
+    : `\\oint \\vec D\\cdot d\\vec A = Q\\;\\Rightarrow\\; ${Dr}\\cdot ${Aex} = Q\\;\\Rightarrow\\; ${Dr} = \\frac{Q}{${Aex}}` + (t === 'plate' ? ' = \\sigma' : ''));
+  add('2. D → E', one ? `E = \\frac{D}{${e0}\\varepsilon_r}`
+    : par ? `E = \\frac{D_1}{${e0}\\varepsilon_{r1}} = \\frac{D_2}{${e0}\\varepsilon_{r2}}\\quad\\text{(beide Hälften an derselben Spannung)}`
+    : ser ? `E_1 = \\frac{D}{${e0}\\varepsilon_{r1}},\\quad E_2 = \\frac{D}{${e0}\\varepsilon_{r2}}\\quad\\text{(D stetig, E springt)}`
+    : `E = \\frac{D}{${e0}\\varepsilon_r}\\text{ im Spalt},\\quad E = 0\\text{ im Metall}`);
+  const Uf = {
+    plate: { one: `U = E\\,d = \\frac{Q\\,d}{${e0}\\varepsilon_r A}`, series: `U = E_1 d_1 + E_2 d_2 = \\frac{Q}{${e0} A}\\Big(\\frac{d_1}{\\varepsilon_{r1}} + \\frac{d_2}{\\varepsilon_{r2}}\\Big)`, metal: `U = E\\,(d - t) = \\frac{Q\\,(d - t)}{${e0}\\varepsilon_r A}`, parallel: `U = E\\,d = \\frac{Q_k\\,d}{${e0}\\varepsilon_{rk}\\,A/2}` },
+    cyl: { one: `U = \\int_{r_i}^{r_a} E\\,dr = \\frac{Q}{2\\pi ${e0}\\varepsilon_r l}\\ln\\frac{r_a}{r_i}`, series: `U = \\frac{Q}{2\\pi ${e0} l}\\Big(\\frac{1}{\\varepsilon_{r1}}\\ln\\frac{r_m}{r_i} + \\frac{1}{\\varepsilon_{r2}}\\ln\\frac{r_a}{r_m}\\Big)`, metal: `U = \\frac{Q}{2\\pi ${e0}\\varepsilon_r l}\\Big(\\ln\\frac{r_1}{r_i} + \\ln\\frac{r_a}{r_2}\\Big)`, parallel: `U = \\frac{Q_k}{\\pi ${e0}\\varepsilon_{rk} l}\\ln\\frac{r_a}{r_i}` },
+    sph: { one: `U = \\int_{r_i}^{r_a} E\\,dr = \\frac{Q}{4\\pi ${e0}\\varepsilon_r}\\Big(\\frac{1}{r_i} - \\frac{1}{r_a}\\Big)`, series: `U = \\frac{Q}{4\\pi ${e0}}\\Big[\\frac{1}{\\varepsilon_{r1}}\\Big(\\frac{1}{r_i} - \\frac{1}{r_m}\\Big) + \\frac{1}{\\varepsilon_{r2}}\\Big(\\frac{1}{r_m} - \\frac{1}{r_a}\\Big)\\Big]`, metal: `U = \\frac{Q}{4\\pi ${e0}\\varepsilon_r}\\Big(\\frac{1}{r_i} - \\frac{1}{r_1} + \\frac{1}{r_2} - \\frac{1}{r_a}\\Big)`, parallel: `U = \\frac{Q_k}{2\\pi ${e0}\\varepsilon_{rk}}\\Big(\\frac{1}{r_i} - \\frac{1}{r_a}\\Big)` },
+  };
+  const Cf = {
+    plate: { one: `\\frac{${e0}\\varepsilon_r A}{d}`, series: `\\frac{${e0} A}{d_1/\\varepsilon_{r1} + d_2/\\varepsilon_{r2}} = \\Big(\\frac{1}{C_1} + \\frac{1}{C_2}\\Big)^{-1}`, metal: `\\frac{${e0}\\varepsilon_r A}{d - t}`, parallel: `C_1 + C_2 = \\frac{${e0}(\\varepsilon_{r1} + \\varepsilon_{r2}) A}{2d}` },
+    cyl: { one: `\\frac{2\\pi ${e0}\\varepsilon_r l}{\\ln(r_a/r_i)}`, series: `\\frac{2\\pi ${e0} l}{\\frac{1}{\\varepsilon_{r1}}\\ln\\frac{r_m}{r_i} + \\frac{1}{\\varepsilon_{r2}}\\ln\\frac{r_a}{r_m}}`, metal: `\\frac{2\\pi ${e0}\\varepsilon_r l}{\\ln\\frac{r_1}{r_i} + \\ln\\frac{r_a}{r_2}}`, parallel: `C_1 + C_2 = \\frac{\\pi ${e0}(\\varepsilon_{r1} + \\varepsilon_{r2}) l}{\\ln(r_a/r_i)}` },
+    sph: { one: `\\frac{4\\pi ${e0}\\varepsilon_r\\, r_i r_a}{r_a - r_i}`, series: `\\frac{4\\pi ${e0}}{\\frac{1}{\\varepsilon_{r1}}\\big(\\frac{1}{r_i} - \\frac{1}{r_m}\\big) + \\frac{1}{\\varepsilon_{r2}}\\big(\\frac{1}{r_m} - \\frac{1}{r_a}\\big)}`, metal: `\\frac{4\\pi ${e0}\\varepsilon_r}{\\frac{1}{r_i} - \\frac{1}{r_1} + \\frac{1}{r_2} - \\frac{1}{r_a}}`, parallel: `C_1 + C_2 = \\frac{2\\pi ${e0}(\\varepsilon_{r1} + \\varepsilon_{r2})\\, r_i r_a}{r_a - r_i}` },
+  };
+  add('3. E → U', Uf[t][d]);
+  add('4. U → C (Q kürzt sich heraus)', `C = \\frac{Q}{U} = ${Cf[t][d]} = ${tv(k.C, 'F')}` + (ser || par ? `\\\\ C_1 = ${tv(R[0].C, 'F')},\\quad C_2 = ${tv(R[1].C, 'F')}` : ''));
+  const at = r => t === 'plate' ? '' : `\\quad(\\text{bei } r = ${M(r.at)})`;
+  const reg = (r, i) => r.metal ? `\\text{Metall: } E = 0,\\ D = 0`
+    : par ? `Q_${i + 1} = ${tv(r.Q, 'C')},\\ D_${i + 1} = ${tv(r.D, 'C/m²')},\\ E = ${tv(r.E, 'V/m')}${at(r)}`
+    : `D = ${tv(r.D, 'C/m²')},\\ E${R.length > 1 ? '_' + (i + 1) : ''} = ${tv(r.E, 'V/m')},\\ U${R.length > 1 ? '_' + (i + 1) : ''} = ${tv(r.U, 'V')}${at(r)}`;
+  add('5. Zahlen', (CAP.lock ? `U = \\frac{Q}{C} = \\frac{${tv(k.Q, 'C')}}{${tv(k.C, 'F')}} = ${tv(k.U, 'V')}` : `Q = C\\,U = ${tv(k.C, 'F')}\\cdot ${tv(k.U, 'V')} = ${tv(k.Q, 'C')}`) + '\\\\ ' + R.map(reg).join('\\\\ '));
+  add('6. Energie', `W = \\tfrac12 C U^2 = \\tfrac12\\cdot ${tv(k.C, 'F')}\\cdot (${tv(k.U, 'V')})^2 = ${tv(k.W, 'J')}`
+    + (R.length > 1 ? '\\\\ ' + R.map((r, i) => r.metal ? '' : `W_${i + 1} = ${tv(r.W, 'J')}`).filter(Boolean).join(',\\quad ') + (par ? '' : '\\quad(W_k = \\tfrac12 Q U_k)') : ''));
+  if (t === 'plate') add('7. Kraft zwischen den Platten', par ? `F = \\tfrac12 E\\,(D_1 + D_2)\\,\\tfrac A2 = ${tv(F.F, 'N')}` : `F = \\tfrac12 E D A = \\frac{Q^2}{2 ${e0}\\varepsilon_{r} A} = ${tv(F.F, 'N')}\\quad(\\varepsilon_r\\text{ an der Platte})`);
+  else add('7. Druck auf die Innenelektrode', `p = \\tfrac12 E D\\,\\big|_{r_i} = ${F.p.map(p => tv(p, 'N/m²')).join('\\ /\\ ')}\\quad\\text{(nach außen, Kräfte heben sich auf)}`);
+  if (ser) add('8. Zug an der Grenzfläche (D senkrecht)', `p = \\tfrac12 D^2\\Big|\\frac{1}{\\varepsilon_1} - \\frac{1}{\\varepsilon_2}\\Big| = ${tv(F.pI, 'N/m²')}\\quad\\text{zieht ins kleinere }\\varepsilon`);
+  if (par) add('8. Zug an der Grenzfläche (E entlang)', `p = \\tfrac12 E^2\\,|\\varepsilon_2 - \\varepsilon_1| = ${tv(F.pI, 'N/m²')}\\quad\\text{zieht ins kleinere }\\varepsilon`);
+  if (fP) {
+    const c = capAt(fP.x, fP.y, fP.z);
+    add('Am Punkt P', !c ? '\\text{außerhalb des idealen Modells (Randfeld nicht gerechnet)}'
+      : `\\text{${c.where}},\\quad ${t === 'plate' ? `s = ${M(c.s)}\\ (\\text{ab +Platte})` : `r = ${M(c.s)}`}\\\\ \\varphi = ${tv(c.phi, 'V')},\\quad E = ${tv(c.E, 'V/m')},\\quad D = ${tv(c.D, 'C/m²')}\\\\ w = \\tfrac12 E D = ${tv(.5 * c.E * c.D, 'J/m³')}`);
+  }
+}
 function setFP(P, pin) { if (fPinned && pin === undefined) return; fP = P; if (pin !== undefined) fPinned = pin; fMark.visible = fTab && !!fP; if (fP) fMark.position.set(P.x, land ? slice.position.y + heightOf(potential(P.x, slice.position.y, P.z)) + .1 : P.y + .05, P.z); fDirty = true; }
 let fDirty = false;
-function showTab(f) {
-  fTab = f; $('tF').classList.toggle('on', f); $('tLab').classList.toggle('on', !f); $('paneF').hidden = !f; $('paneLab').hidden = f;
-  document.body.classList.toggle('wideF', f); fMark.visible = f && !!fP; fDirty = true;
+function showTab(name) {
+  fTab = name === 'f';
+  for (const [b, p, n] of [['tK', 'paneK', 'kap'], ['tLab', 'paneLab', 'lab'], ['tF', 'paneF', 'f']]) { $(b).classList.toggle('on', name === n); $(b).setAttribute('aria-selected', name === n); $(p).hidden = name !== n; }
+  document.body.classList.toggle('wideF', name !== 'lab'); fMark.visible = fTab && !!fP; fDirty = true;
 }
-$('tLab').onclick = () => showTab(false); $('tF').onclick = () => showTab(true);
+$('tK').onclick = () => showTab('kap'); $('tLab').onclick = () => showTab('lab'); $('tF').onclick = () => showTab('f');
 
 // ---------- Auswahl ----------
 function select(c) {
@@ -630,6 +958,7 @@ function select(c) {
   readout();
 }
 function readout() {
+  if (world === 'cap') { updateCapCard(); return; }
   updateC();
   if (!selected) return;
   const c = selected, [E, F] = forceOn(c);
@@ -729,9 +1058,13 @@ renderer.domElement.addEventListener('pointermove', e => {
   }
   const h = slice.visible && ray.intersectObject(slice)[0], tip = $('tip');
   if (h && fTab) setFP(realPt(h.point));
-  if (h && charges.length && !fTab) {
-    const p = realPt(h.point), E = field(p.x, p.y, p.z), Em = Math.hypot(...E);
-    tip.textContent = `φ = ${si(potential(p.x, p.y, p.z), 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * EPS0 * EPSR, 'C/m²', 1)}\nρ = ${si(rhoAt(p.x, p.y, p.z), 'C/m³', 1)}`;
+  if (h && (charges.length || world === 'cap') && !fTab) {
+    const p = realPt(h.point), E = field(p.x, p.y, p.z), Em = Math.hypot(...E), ph = potential(p.x, p.y, p.z), eps = epsAt(p.x, p.y, p.z);
+    if (world === 'cap') {
+      const c = capAt(p.x, p.y, p.z);
+      tip.textContent = !c ? 'außerhalb des idealen Modells\n(Randfeld nicht gerechnet)'
+        : `${c.where}${isFinite(c.er) && c.E ? ', εr = ' + fmtE(c.er) : ''}\nφ = ${si(c.phi, 'V', 1)}\n|E| = ${si(c.E, 'V/m', 1)}\n|D| = ${si(c.D, 'C/m²', 1)}\nw = ${si(.5 * c.E * c.D, 'J/m³', 1)}`;
+    } else tip.textContent = `φ = ${si(ph, 'V', 1)}\n|E| = ${si(Em, 'V/m', 1)}\n|D| = ${si(Em * eps, 'C/m²', 1)}\nw = ${si(.5 * Em * Em * eps, 'J/m³', 1)}\nρ = ${si(rhoAt(p.x, p.y, p.z), 'C/m³', 1)}`;
     tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false;
   } else tip.hidden = true;
 });
@@ -787,7 +1120,9 @@ function applyView() {
   land = $('vLand').checked && $('vSlice').checked;
   lines.visible = heads.visible = $('vLines').checked && !land;
   grid.visible = $('vGrid').checked && !land;
-  gauss.visible = gaussOn && !land;
+  gauss.visible = gaussOn && !land && world === 'q';
+  capGauss.visible = gaussOn && !land && world === 'cap';
+  capGroup.visible = !land;
   slice.material = land ? landMat : flatMat; $('landNote').hidden = !land;
   if (land) pinA.visible = pinB.visible = uLine.visible = false;
   else if (uPts.length) { pinA.visible = true; pinB.visible = uLine.visible = uPts.length === 2; }
@@ -805,6 +1140,165 @@ $('h').oninput(); $('lpn').oninput(); $('epsr').oninput();
 function hud(show) { document.body.classList.toggle('nohud', !show); resize(); }
 $('close').onclick = () => hud(false); $('open').onclick = () => hud(true);
 
+// ---------- Welt wechseln: freie Ladungen oder Kondensator ----------
+const GNOTE_Q = $('gNote').textContent;
+function setWorld(w) {
+  world = w;
+  $('wQ').classList.toggle('on', w === 'q'); $('wC').classList.toggle('on', w === 'cap');
+  $('qCtl').hidden = $('cCard').hidden = $('dMed').hidden = $('dMove').hidden = w !== 'q';
+  $('capCtl').hidden = w !== 'cap';
+  setTool(null); setRun(false);
+  if (w === 'cap') { capCompute(); clearAll(); EPSR = 1; syncCapUI(); capChanged(); }
+  else { clearGroup(capGroup); $('gNote').textContent = GNOTE_Q; }
+  resetU(); gaussCfg();
+  $('fHead').textContent = w === 'cap' ? 'Rechenweg Q → D → E → U → C' : 'Rechnung am Punkt P';
+  applyView(); dirty = true; fDirty = true;
+}
+function capChanged() {
+  capCompute();
+  $('cUv').textContent = si(K.U, 'V', CAP.lock ? 1 : 0);
+  $('e1v').textContent = fmtE(CAP.e1); $('e2v').textContent = fmtE(CAP.e2);
+  const w = K.s1 - K.s0, sp = CAP.diel === 'metal' ? Math.min(Math.max(CAP.split, .2), .8) : CAP.split;
+  $('spv').textContent = K.type === 'plate' ? `${(sp * w).toFixed(1)} cm ab +Platte` : `r = ${(K.s0 + sp * w).toFixed(1)} cm`;
+  buildCap(); applyView(); readout(); dirty = true; fDirty = true;
+}
+const GEO = {
+  plate: [['d', 'Plattenabstand d', 2, 20, .5], ['a', 'Seitenlänge a der Platten', 6, 36, 1]],
+  cyl: [['ri', 'Innenradius r<sub>i</sub>', .5, 8, .5], ['ra', 'Außenradius r<sub>a</sub>', 3, 18, .5], ['l', 'Länge l', 10, 40, 1]],
+  sph: [['ri', 'Innenradius r<sub>i</sub>', .5, 8, .5], ['ra', 'Außenradius r<sub>a</sub>', 3, 18, .5]],
+};
+function buildGeoSliders() {
+  const box = $('geo'), g = CAP[CAP.type], spec = GEO[CAP.type]; box.innerHTML = '';
+  const show = () => box.querySelectorAll('.sl').forEach((el, i) => { const key = spec[i][0]; el.querySelector('input').value = g[key]; el.querySelector('b').textContent = g[key].toFixed(1) + ' cm'; });
+  spec.forEach(([key, name, lo, hi, st]) => {
+    const d = document.createElement('div'); d.className = 'sl';
+    d.innerHTML = `<span>${name}</span><b></b><input type="range" min="${lo}" max="${hi}" step="${st}">`;
+    const inp = d.querySelector('input'); inp.setAttribute('aria-label', name.replace(/<[^>]+>/g, ''));
+    inp.oninput = () => {
+      g[key] = +inp.value;
+      if (key === 'ri' && g.ra < g.ri + 1) g.ra = g.ri + 1;
+      if (key === 'ra' && g.ri > g.ra - 1) g.ri = Math.max(.5, g.ra - 1);
+      show(); gaussCfg(true); capChanged();
+    };
+    box.appendChild(d);
+  });
+  show();
+}
+function syncCapUI() {
+  document.querySelectorAll('#capType button').forEach(b => b.classList.toggle('on', b.dataset.t === CAP.type));
+  document.querySelectorAll('#lineType button').forEach(b => b.classList.toggle('on', b.dataset.l === CAP.lines));
+  $('cU').value = CAP.U; $('cU').disabled = CAP.lock; $('cLock').checked = CAP.lock;
+  $('cDiel').value = CAP.diel; $('e1').value = CAP.e1; $('e2').value = CAP.e2; $('sp').value = CAP.split;
+  const d = CAP.diel;
+  $('e2w').hidden = !(d === 'series' || d === 'parallel'); $('spw').hidden = !(d === 'series' || d === 'metal');
+  $('e1l').innerHTML = d === 'one' ? 'ε<sub>r</sub>' : d === 'metal' ? 'ε<sub>r</sub> im Spalt' : d === 'series' ? 'ε<sub>r1</sub> (Schicht 1, an der +Elektrode)' : 'ε<sub>r1</sub> (Hälfte 1, z &lt; 0)';
+  $('e2l').innerHTML = d === 'series' ? 'ε<sub>r2</sub> (Schicht 2)' : 'ε<sub>r2</sub> (Hälfte 2, z &gt; 0)';
+  $('spl').textContent = d === 'metal' ? 'Lage des Metalls' : 'Grenze der Schichten';
+  buildGeoSliders();
+}
+$('wQ').onclick = () => { if (world !== 'q') qScene('Dipol'); };
+$('wC').onclick = () => { if (world !== 'cap') { camera.position.set(6, 30, 46); controls.target.set(-4, 0, 0); setWorld('cap'); setView({}); } };
+$('capType').onclick = e => { const t = e.target.dataset.t; if (!t) return; CAP.type = t; syncCapUI(); capChanged(); gaussCfg(); };
+$('lineType').onclick = e => { const l = e.target.dataset.l; if (!l) return; CAP.lines = l; syncCapUI(); dirty = true; };
+$('cU').oninput = () => { CAP.U = +$('cU').value; capChanged(); };
+$('cLock').onchange = () => { CAP.lock = $('cLock').checked; if (CAP.lock) CAP.Qlock = K.Q; else { CAP.U = Math.min(1000, Math.max(10, Math.round(K.U / 10) * 10)); } syncCapUI(); capChanged(); };
+$('cDiel').onchange = () => { CAP.diel = $('cDiel').value; syncCapUI(); capChanged(); };
+$('e1').oninput = () => { CAP.e1 = +$('e1').value; capChanged(); };
+$('e2').oninput = () => { CAP.e2 = +$('e2').value; capChanged(); };
+$('sp').oninput = () => { CAP.split = +$('sp').value; capChanged(); };
+
+// ---------- Kapitel ----------
+function setView(o = {}) {
+  $('mode').value = o.mode || 'phi';
+  $('vLines').checked = o.lines !== false; $('vForce').checked = true; $('vGrid').checked = !!o.grid;
+  $('vSlice').checked = true; slice.visible = true; $('cbar').style.visibility = '';
+  $('vLand').checked = !!o.land; $('h').value = 0; $('h').oninput();
+  gaussOn = !!o.gauss; $('gCard').hidden = !gaussOn; $('gBtn').classList.toggle('on', gaussOn);
+  setTool(null); applyView();
+}
+function qScene(p, v = {}) {
+  if (world !== 'q') { camera.position.set(22, 18, 30); controls.target.set(0, 0, 0); }
+  setWorld('q'); clearAll(); presets[p](); select(null); resetU();
+  $('epsr').value = 1; $('epsr').oninput();
+  setView(v);
+  gauss.position.set(...(v.gpos || [-5, 0, 0])); $('gr').value = v.gr || 7; dirty = true;
+}
+function cScene(c, v = {}) {
+  Object.assign(CAP, { U: 100, lock: false, diel: 'one', e1: 1, e2: 4, split: .5, lines: 'E', type: 'plate' }, JSON.parse(JSON.stringify(CAP_DEF)), c);
+  camera.position.set(6, 30, 46); controls.target.set(-4, 0, 0);
+  setWorld('cap'); setView(v);
+}
+const CH = [
+  { g: 'Ladung, Feld, Potential' },
+  { n: '1.1', t: 'Elektrische Ladungen', go: () => qScene('Dipol'),
+    p: 'Ladung gibt es positiv und negativ, immer als Vielfaches der Elementarladung e, und sie bleibt erhalten. Gleichnamige Ladungen stoßen sich ab, ungleichnamige ziehen sich an. Die grünen Pfeile zeigen die Kraft.',
+    f: ['Q = n\\cdot e,\\qquad e = 1.602\\cdot 10^{-19}\\,\\text{C}'], x: 'Labor → Bewegung → „Kräfte wirken lassen“.' },
+  { n: '1.2', t: 'Ladungsdichten', go: () => qScene('Ladungswolke', { mode: 'rho' }),
+    p: 'Verteilte Ladung beschreibt man über Dichten: pro Volumen ρ, pro Fläche σ, pro Länge λ. Die Wolke hat ein konstantes ρ, die Ebene zeigt es. σ sitzt auf Kondensatorplatten (1.10), λ auf dem Innenleiter eines Zylinders (1.15).',
+    f: ['\\rho = \\frac{dQ}{dV},\\quad \\sigma = \\frac{dQ}{dA},\\quad \\lambda = \\frac{dQ}{dl}', 'Q = \\int_V \\rho\\,dV'], x: 'Wolke anklicken und R ändern: Q bleibt, ρ = Q/V ändert sich.' },
+  { n: '1.3', t: 'Coulombsches Gesetz', go: () => qScene('Ungleich stark'),
+    p: 'Die Kraft zwischen zwei Punktladungen wächst mit beiden Ladungen und fällt mit 1/r². Beide Kraftpfeile sind gleich lang, obwohl die Ladungen verschieden groß sind: actio = reactio.',
+    f: ['F = \\frac{Q_1 Q_2}{4\\pi\\varepsilon r^2}'], x: 'Eine Ladung anklicken und wegziehen: Bei doppeltem Abstand sinkt |F| auf ein Viertel.' },
+  { n: '1.4', t: 'Elektrische Feldstärke', go: () => qScene('Dipol', { mode: 'E', grid: true }),
+    p: 'E ist die Kraft pro Probeladung: das, was eine kleine positive Ladung an diesem Ort spüren würde. Die Pfeile im Raum zeigen die Richtung, die Ebene den Betrag.',
+    f: ['\\vec E = \\frac{\\vec F}{q},\\qquad E = \\frac{Q}{4\\pi\\varepsilon r^2}'], x: 'Labor → Bewegung → „Probeladung setzen“ und auf die Ebene klicken.' },
+  { n: '1.5', t: 'Überlagerung von Feldern', go: () => qScene('Gleichnamig'),
+    p: 'Jede Ladung erzeugt ihr Feld so, als wäre sie allein. An jedem Punkt addieren sich die Feldvektoren. Zwischen zwei gleichen Ladungen heben sie sich in der Mitte auf: Dort ist E = 0.',
+    f: ['\\vec E = \\sum_i \\vec E_i,\\qquad \\varphi = \\sum_i \\varphi_i'], x: 'Formeln-Tab: zeigt E₁, E₂ und die Vektorsumme am Mauspunkt.' },
+  { n: '1.6', t: 'Darstellung von Feldern', go: () => qScene('Quadrupol'),
+    p: 'Feldlinien beginnen auf + und enden auf −. Sie schneiden sich nie, ihre Dichte zeigt |E|. Die hellen Äquipotentiallinien auf der Ebene stehen überall senkrecht auf den Feldlinien.',
+    f: ['\\vec E \\perp \\text{Äquipotentialfläche}'], x: 'Labor → Ansicht: Höhe der Ebene verschieben, Feldvektoren einschalten.' },
+  { n: '1.7', t: 'Spannung und Potential', go: () => qScene('Dipol', { land: true }),
+    p: 'φ ist die Energie pro Ladung an einem Ort, bezogen auf φ(∞) = 0. Hier als Höhe: + ist ein Berg, − ein Trichter. Die Spannung ist der Höhenunterschied, egal auf welchem Weg man geht.',
+    f: ['\\varphi = \\frac{Q}{4\\pi\\varepsilon r},\\qquad \\vec E = -\\operatorname{grad}\\varphi', 'U_{AB} = \\varphi_A - \\varphi_B = \\int_A^B \\vec E\\cdot d\\vec s'], x: 'Höhenlandschaft aus, dann Messen → „Spannung U“: φ-Differenz und ∫E·ds stimmen überein.' },
+  { g: 'Flussdichte, Leiter, Dielektrika' },
+  { n: '1.9', t: 'Elektrische Flussdichte', go: () => qScene('Ladungswolke', { mode: 'D', gauss: true, gpos: [0, 0, 0], gr: 8 }),
+    p: 'D zählt nur die freie Ladung: Der Fluss durch jede geschlossene Hülle ist gleich der eingeschlossenen Ladung. D hängt nicht vom Material ab, E schon.',
+    f: ['\\vec D = \\varepsilon \\vec E', '\\oint \\vec D\\cdot d\\vec A = Q_{\\text{ein}}'], x: 'Hülle ziehen und vergrößern. Labor → Medium → ε_r ändern: D und der Fluss bleiben gleich.' },
+  { n: '1.10', t: 'Feldgrößen bei Flächenladungen', go: () => cScene({ lines: 'D' }, { mode: 'D', gauss: true }),
+    p: 'Auf einer Kondensatorplatte sitzt die Ladung als Flächenladung σ. An dieser Fläche springt die Normalkomponente von D genau um σ: hinter der Platte 0, im Spalt σ. Die Tangentialkomponente von E springt nicht.',
+    f: ['D_{n2} - D_{n1} = \\sigma,\\qquad E_{t1} = E_{t2}', '\\text{Platte: } D = \\sigma = \\frac{Q}{A}'], x: 'Messen → Gauß-Hülle: Die Hülle über die +Platte hinaus und dann über beide Platten schieben.' },
+  { n: '1.11', t: 'Feldstärke an leitenden Oberflächen', go: () => cScene({ type: 'sph' }, { mode: 'E' }),
+    p: 'Im Leiter ist E = 0, der ganze Leiter liegt auf einem Potential. Außen steht E deshalb senkrecht auf der Oberfläche, mit E = σ/ε. Eine kleinere Innenkugel ist stärker gekrümmt: Dort ist σ und damit E größer.',
+    f: ['E = \\frac{\\sigma}{\\varepsilon},\\qquad \\vec E \\perp \\text{Oberfläche},\\qquad E_{\\text{innen}} = 0'], x: 'Labor → r_i verkleinern: E an der Innenkugel steigt.' },
+  { n: '1.12', t: 'Influenz', go: () => cScene({ diel: 'metal' }),
+    p: 'Ein ungeladenes Metall im Feld: Seine Elektronen verschieben sich, bis innen E = 0 ist. Zur +Platte hin entsteht −σ (blau), gegenüber +σ (rot). Das Metall bleibt insgesamt neutral. Der Spalt wird effektiv kürzer, C größer.',
+    f: ['\\sigma_{\\text{infl}} = \\pm D,\\qquad C = \\frac{\\varepsilon A}{d - t}'], x: 'Labor → Füllung auf „Ein Dielektrikum“ stellen und C vergleichen.' },
+  { n: '1.13', t: 'Dielektrische Polarisation', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'E' }),
+    p: 'Im Dielektrikum richten sich Dipole aus. An seiner Oberfläche bleibt gebundene Ladung übrig: blau zur +Platte, rot gegenüber. Auf ihr enden E-Linien, deshalb ist E im Dielektrikum kleiner. D-Linien laufen durch.',
+    f: ['\\vec D = \\varepsilon_0 \\vec E + \\vec P,\\qquad \\vec P = \\varepsilon_0(\\varepsilon_r - 1)\\vec E', '\\sigma_{\\text{geb}} = P'], x: 'Labor → zwischen E-Linien und D-Linien umschalten.' },
+  { n: '1.14', t: 'Sprungstellen von ε', go: () => cScene({ diel: 'series', e1: 1, e2: 4, lines: 'D' }, { mode: 'E' }),
+    p: 'An der Grenze zweier Dielektrika ohne freie Ladung bleiben D_n und E_t stetig. In Reihe steht D senkrecht auf der Grenze: D gleich, E springt. Parallel liegt E entlang der Grenze: E gleich, D springt. Schräge Feldlinien knicken an der Grenze ab.',
+    f: ['D_{n1} = D_{n2},\\qquad E_{t1} = E_{t2}', '\\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2}'], x: 'Labor → Füllung „Zwei Hälften parallel“, Ebene auf |D| und auf |E| stellen.' },
+  { g: 'Kapazität, Energie, Kraft' },
+  { n: '1.15', t: 'Kapazitäten', go: () => cScene({ type: 'cyl' }),
+    p: 'C = Q/U hängt nur von Geometrie und ε ab. Rechenweg: Q annehmen, D mit Gauß, E = D/ε, U = ∫E ds, dann C = Q/U, wobei Q sich herauskürzt. In Reihe addieren sich die Kehrwerte, parallel die Kapazitäten.',
+    f: ['\\text{Platte: } C = \\frac{\\varepsilon A}{d},\\quad \\text{Zylinder: } C = \\frac{2\\pi\\varepsilon l}{\\ln(r_a/r_i)}', '\\text{Kugel: } C = \\frac{4\\pi\\varepsilon\\, r_i r_a}{r_a - r_i}', '\\frac{1}{C} = \\sum_i \\frac{1}{C_i}\\ \\text{(Reihe)},\\qquad C = \\sum_i C_i\\ \\text{(parallel)}'], x: 'Formeln-Tab zeigt den ganzen Rechenweg mit Zahlen. Bauform im Labor wechseln.' },
+  { n: '1.16', t: 'Energie des Feldes', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'w' }),
+    p: 'Die Energie steckt im Feld, mit der Dichte w = ½E·D. In Reihe ist E im Luftspalt am größten, dort sitzt die meiste Energie. Mit abgeklemmter Quelle bleibt Q fest: Wenn du die Platten auseinanderziehst, steigen U und W.',
+    f: ['W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\frac{Q^2}{2C}', 'w = \\tfrac12 \\vec E\\cdot\\vec D,\\qquad W = \\int_V w\\,dV'], x: 'Labor → „Quelle abklemmen“ an, dann d vergrößern und W beobachten.' },
+  { n: '1.17', t: 'Kräfte an Grenzflächen', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }),
+    p: 'An jeder Fläche, an der Feld endet, zieht das Feld mit dem Druck ½E·D. Die Platten ziehen sich an. An der Grenze zweier Dielektrika zeigt die Kraft ins Medium mit kleinerem ε: Ein Dielektrikum wird in den Kondensator hineingezogen.',
+    f: ['p = \\tfrac12 E D,\\qquad F = \\tfrac12 E D A = \\frac{Q^2}{2\\varepsilon A}', '\\text{Grenze in Reihe: } p = \\tfrac12 D^2\\Big(\\frac{1}{\\varepsilon_1} - \\frac{1}{\\varepsilon_2}\\Big)'], x: 'Labor → U verdoppeln: F vervierfacht sich (F ∝ U²).' },
+];
+let chOn = null;
+function renderK() {
+  const box = $('kList'); box.innerHTML = '';
+  for (const c of CH) {
+    if (c.g) { const h = document.createElement('h4'); h.textContent = c.g; box.appendChild(h); continue; }
+    const b = document.createElement('button'); b.className = 'ch' + (c === chOn ? ' on' : ''); b.setAttribute('aria-expanded', c === chOn);
+    b.innerHTML = '<span class="n"></span><span></span>'; b.firstChild.textContent = c.n; b.lastChild.textContent = c.t;
+    b.onclick = () => { const open = chOn !== c; chOn = open ? c : null; if (open) c.go(); renderK(); };
+    box.appendChild(b);
+    if (c !== chOn) continue;
+    const x = document.createElement('div'); x.className = 'chx';
+    const p = document.createElement('p'); p.textContent = c.p; x.appendChild(p);
+    c.f.forEach(src => { const m = document.createElement('div'); m.className = 'm'; tex(src, m); x.appendChild(m); });
+    const t = document.createElement('p'); t.className = 'try'; t.textContent = 'Probier: ' + c.x; x.appendChild(t);
+    box.appendChild(x);
+  }
+}
+
 // ---------- Schleife ----------
 let last = performance.now(), frame = 0, landWas = false;
 function loop(now) {
@@ -812,7 +1306,8 @@ function loop(now) {
   if (running) stepCharges(dt);
   if (probes.length) stepProbes(dt);
   if (dirty && (!running || frame % 2 === 0)) {
-    if (lines.visible) buildLines(); if (slice.visible) buildSlice(); if (grid.visible) buildGrid(); if (gauss.visible) updateGauss();
+    if (lines.visible) world === 'cap' ? buildCapLines() : buildLines();
+    if (slice.visible) buildSlice(); if (grid.visible) buildGrid(); if (gauss.visible) updateGauss(); if (capGauss.visible) updateCapGauss();
     if (slice.visible && (land || landWas)) { buildLand(); landWas = land; }
     updateCharges(); updateU(); readout(); dirty = false;
     if (fP) setFP(fP, fPinned);
@@ -822,11 +1317,12 @@ function loop(now) {
   controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 
-const snap = () => ({ charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
+const snap = () => ({ world, cap: CAP, charges: charges.map(c => ({ x: c.x, y: c.y, z: c.z, q: c.q, R: c.R, pin: c.pin })) });
 window.claude?.hot?.snapshot?.(snap);
 const start = data => {
-  if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin, c.R || 0)); else presets['Dipol']();
-  resize(); requestAnimationFrame(loop);
+  if (data?.world === 'cap' && data.cap) { Object.assign(CAP, data.cap); setWorld('cap'); }
+  else if (data?.charges?.length) data.charges.forEach(c => addCharge(c.x, c.y, c.z, c.q, c.pin, c.R || 0)); else presets['Dipol']();
+  showTab('kap'); renderK(); resize(); requestAnimationFrame(loop);
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

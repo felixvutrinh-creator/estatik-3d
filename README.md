@@ -76,6 +76,19 @@ Potential-Ebene mit Äquipotentiallinien, Kraftpfeile F = qE, Feldvektoren im Ra
 (Ladungen ziehen sich an bzw. stoßen sich ab) und Probeladungen, die durchs Feld fliegen.
 Werte in SI: |E| in V/m, φ in V, F in N; Abstände in cm, Ladungen in nC.
 
+**Kapitel-Tab:** die Vorlesung 1.1 bis 1.17 als Liste. Ein Klick lädt die passende Szene und zeigt
+in zwei, drei Sätzen, worauf man achten soll, dazu die Kernformeln und einen Vorschlag zum Ausprobieren.
+
+**Kondensator-Modus** (Labor → Szene → Kondensator), ideal ohne Randfeld:
+- Bauform Platte, Zylinder oder Kugel; U, Abstände und Radien per Regler.
+- Füllung: ein Dielektrikum, zwei Schichten in Reihe, zwei Hälften parallel oder Metall im Spalt (Influenz).
+- E- oder D-Linien; Flächen der Dielektrika zeigen die gebundene Ladung (blau zur +Elektrode, rot gegenüber).
+- „Quelle abklemmen“ hält Q fest, dann ändern sich U und W mit der Geometrie.
+- Karte mit C, Q, Teilspannungen, Feldstärken, Energie, Plattenkraft und Zug an der Grenzfläche.
+- Formeln-Tab: der ganze Rechenweg Q → D → E → U → C mit eingesetzten Zahlen, plus Energie und Kraft.
+- Gauß-Hülle als Quader, Zylinder oder Kugel: Fluss = eingeschlossene freie Ladung.
+- Ebene zusätzlich als Energiedichte w = ½ E·D.
+
 Messwerkzeuge:
 - **Spannung U:** zwei Punkte A und B setzen; φ(A) − φ(B) und ∫E·ds entlang der Geraden stimmen überein (wegunabhängig).
 - **Gauß-Hülle:** verschiebbare Kugel, ∮D·dA gegen die eingeschlossene Ladung (bei Ladungswolken über das exakte Linsenvolumen).
