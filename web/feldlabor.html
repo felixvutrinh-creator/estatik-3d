@@ -137,9 +137,13 @@ body.wideM #panel{width:470px}
 #anim .i{display:inline-block;min-width:16px;text-align:center;line-height:1;font-size:17px}
 #anim label.tg{padding:0 6px;font-size:13.5px;white-space:nowrap}
 #aT{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap}
+#anim.film{width:min(560px,calc(100% - 32px))}
+#anim.film #aT{flex:1 1 100%;white-space:normal;color:var(--ink);font-size:13px;line-height:1.4;padding:2px 6px 1px}
+.chx .film{color:var(--gold);font-size:13px}
 @media(max-width:1100px){#anim .lbl{display:none}}
 @media(max-width:700px){
 #anim{left:8px;right:8px;bottom:calc(48% + 8px);justify-content:center;max-width:none}
+#anim.film{width:auto}
 #aT{display:none}
 #anim.say #aT{display:block;flex:1 1 100%;text-align:center}
 .chx{padding-left:10px}
@@ -668,7 +672,7 @@ function setLines(pos, col, nh) {
   // Spiegelladung: Linien liegen in der Ebene, deshalb über ihr zeichnen
   lines.renderOrder = heads.renderOrder = world === 'img' ? 3 : 0; lineMat.opacity = world === 'img' ? 1 : .9;
   if (!pos.length) { pos = [0, -999, 0, 0, -999, 0]; col = [0, 0, 0, 0, 0, 0]; }   // leer: ein Punkt weit außerhalb
-  lines.geometry.dispose();
+  lines.geometry.dispose(); flowPos = pos; flowPolys = null;
   const g = new THREE.LineSegmentsGeometry(); g.setPositions(pos); g.setColors(col);
   lines.geometry = g; heads.count = nh; heads.instanceMatrix.needsUpdate = true;
 }
@@ -881,14 +885,14 @@ function buildCap() {
     capGroup.add(el(new THREE.CylinderGeometry(g.ri, g.ri, g.l, 48), 0xff4b55), el(new THREE.CylinderGeometry(g.ra, g.ra, g.l, 72, 1, true), 0x3c8dff, .18));
     tag('+Q · φ = U', '#ff9aa1', 0, g.l / 2 + 1.6, 0); tag('−Q · φ = 0', '#9cc4ff', g.ra, -g.l / 2 - 1.6, 0);
   } else {
-    capGroup.add(el(new THREE.SphereGeometry(g.ri, 40, 28), 0xff4b55), el(new THREE.SphereGeometry(g.ra, 56, 36), 0x3c8dff, .12));
+    capGroup.add(el(new THREE.SphereGeometry(g.ri, 40, 28), 0xff4b55, film && film.k === 'surface' ? .28 : 1), el(new THREE.SphereGeometry(g.ra, 56, 36), 0x3c8dff, .12));
     tag('+Q · φ = U', '#ff9aa1', 0, g.ri + 1.4, 0); tag('−Q · φ = 0', '#9cc4ff', 0, g.ra + 1.6, 0);
   }
   // Dielektrika und Metall: Flächen tragen gebundene bzw. influenzierte Ladung (blau zur +Elektrode, rot gegenüber)
   const regs = K.par ? K.halves.map((h, i) => ({ lo: K.s0, hi: K.s1, er: h.er, half: i })) : K.layers.map(L => ({ ...L, half: null }));
   regs.forEach(R => {
     if (R.er === 1 && (CAP.diel === 'one' || CAP.diel === 'metal')) return;
-    if (R.er > 1 || R.metal) {
+    if ((R.er > 1 || R.metal) && !(film && film.particles)) {   // im Film zeigen Teilchen die Flächenladung
       const op = R.metal ? .55 : .08 + .4 * (1 - 1 / R.er);
       [[R.lo + .06, R.metal ? 0x5d7fc4 : 0x3c8dff], [R.hi - .06, R.metal ? 0xc46d78 : 0xff4b55]].forEach(([s, col]) =>
         capGroup.add(new THREE.Mesh(faceGeo(s, R.half), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }))));
@@ -1598,6 +1602,7 @@ function animDirty() {
 const freeCharges = () => anim.move && world !== 'cap' && charges.some(c => !c.pin);
 // Ende erreicht: Probeladungen am Ziel und Ladungen zusammengestoßen, an der Wand oder zur Ruhe gekommen
 function animEnded(cap = 15) {
+  if (film) return anim.t >= film.T;
   const pDone = probes.every(p => p.dead);
   const cDone = !freeCharges() || anim.hit || (anim.t > 1.5 && charges.every(c => c.pin || Math.hypot(c.vx, c.vy, c.vz) < .3));
   return (pDone && cDone) || anim.t > cap;
@@ -1609,13 +1614,14 @@ function animReset(keep) {
     anim.snap.pr.forEach(p => addProbe(...p, true));
   }
   anim.t = 0; anim.hold = 0; anim.hit = false;
+  if (film && film.step) film.step(0);
   if (!keep) anim.on = false;
   dirty = true; syncAnim();
 }
 function play(v) {
   if (v) {
     if (anim.t > 0 && animEnded(40)) animReset(false);   // am Ende: von vorn
-    if (!freeCharges() && !probes.some(p => !p.dead)) {
+    if (!film && !freeCharges() && !probes.some(p => !p.dead)) {
       say(world === 'cap' ? 'Erst eine Probeladung setzen' : anim.move ? 'Alle Ladungen sind festgehalten: Probeladung setzen' : 'Probeladung setzen oder „Ladungen bewegen“ an');
       return;
     }
@@ -1627,19 +1633,21 @@ function animStep(dt) {
   anim.t += dt;
   if (freeCharges()) stepCharges(dt);
   if (probes.length) stepProbes(dt);
+  if (film && film.step) { film.acc = (film.acc || 0) + dt; if (film.acc > .045 || anim.t >= film.T) { film.acc = 0; film.step(filmU()); } }
   // Ende erreicht: kurz stehen lassen, dann in der Schleife von vorn, sonst anhalten
   if (animEnded(anim.loop ? 15 : 40)) { anim.hold += dt; if (anim.hold > 1.2) anim.loop ? animReset(true) : play(false); } else anim.hold = 0;
 }
 function say(t) { anim.msg = t; anim.msgT = performance.now() + 3500; showTime(); }
 function showTime() {
   const msg = performance.now() < anim.msgT ? anim.msg : tool === 'probe' ? 'Klick auf die Ebene setzt eine Probeladung' : '';
-  $('aT').textContent = msg || `t = ${anim.t.toFixed(1)} s`; $('anim').classList.toggle('say', !!msg);
+  const cap = !msg && film ? film.say(filmU()) : '';
+  $('aT').textContent = msg || cap || `t = ${anim.t.toFixed(1)} s`; $('anim').classList.toggle('say', !!(msg || cap)); $('anim').classList.toggle('film', !!film);
 }
 function syncAnim() {
   $('aPlayI').textContent = anim.on ? '❚❚' : '▶︎'; $('aPlayL').textContent = anim.on ? 'Pause' : 'Start'; $('aPlay').classList.toggle('on', anim.on);
   $('aLoop').classList.toggle('on', anim.loop); $('aLoop').setAttribute('aria-pressed', anim.loop);
   $('aProbe').classList.toggle('on', tool === 'probe'); $('aProbe').setAttribute('aria-pressed', tool === 'probe');
-  $('aMove').checked = anim.move; $('aMoveW').hidden = world === 'cap';
+  $('aMove').checked = anim.move; $('aMoveW').hidden = world === 'cap' || !!film;
   $('aClear').hidden = !probes.length && !(anim.snap && anim.snap.pr.length);
   showTime();
 }
@@ -1649,6 +1657,249 @@ $('aLoop').onclick = () => { anim.loop = !anim.loop; anim.hold = 0; syncAnim(); 
 $('aProbe').onclick = () => setTool(tool === 'probe' ? null : 'probe');
 $('aClear').onclick = () => { probes.forEach(dropProbe); probes = []; if (anim.snap) anim.snap.pr = []; syncAnim(); };
 $('aMove').onchange = () => { anim.move = $('aMove').checked; if (!anim.move) charges.forEach(c => { c.vx = c.vy = c.vz = 0; }); syncAnim(); };
+
+// ---------- Filme: bewegte Szenen zu den Kapiteln 1.9 bis 1.17 ----------
+// Ein Film läuft über die Bewegungsleiste (Start, Zurück, Schleife). u = 0 … 1 ist der Fortschritt.
+const MAXD = 2400, MAXS = 400, MAXF = 1400, PLUS = 0xff4b55, MINUS = 0x3c8dff;
+const dotGeo = new THREE.SphereGeometry(1, 12, 8), stickGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
+const dots = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXD);
+const sticks = new THREE.InstancedMesh(stickGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXS);
+const flowDots = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffe3a0 }), MAXF);
+const dCol = new THREE.Color(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3();
+for (let i = 0; i < MAXD; i++) dots.setColorAt(i, dCol);
+for (let i = 0; i < MAXS; i++) sticks.setColorAt(i, dCol);
+[dots, sticks, flowDots].forEach(m => { m.count = 0; m.frustumCulled = false; scene.add(m); });
+const filmArrows = [makeArrow(), makeArrow(), makeArrow()]; filmArrows.forEach(a => { a.visible = false; scene.add(a); });
+let nd = 0, ns = 0;
+function dot(p, r, col) { if (nd >= MAXD) return; tmpM.makeScale(r, r, r).setPosition(p[0], p[1], p[2]); dots.setMatrixAt(nd, tmpM); dots.setColorAt(nd++, dCol.set(col)); }
+function stick(a, b, r, col) {
+  if (ns >= MAXS) return;
+  tmpV.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = tmpV.length(); if (L < 1e-4) return;
+  tmpQ.setFromUnitVectors(UP, tmpV.normalize());
+  tmpM.compose(tmpP.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), tmpQ, tmpS.set(r, L, r));
+  sticks.setMatrixAt(ns, tmpM); sticks.setColorAt(ns++, dCol.set(col));
+}
+function arrowAt(i, p, d, len) { const a = filmArrows[i]; a.visible = true; setArrow(a, new THREE.Vector3(...p), new THREE.Vector3(...d).normalize(), len); }
+// Punkte, die mit E die Feldlinien entlanglaufen. Die Linien kommen als Segmentpaare aus setLines.
+let flowPos = null, flowPolys = null;
+function polys() {
+  if (flowPolys) return flowPolys;
+  const P = flowPos || [], out = []; let cur = null;
+  for (let i = 0; i + 5 < P.length; i += 6) {
+    if (P[i + 1] < -900) continue;
+    const a = [P[i], P[i + 1], P[i + 2]], b = [P[i + 3], P[i + 4], P[i + 5]], e = cur && cur[cur.length - 1];
+    if (!e || Math.abs(e[0] - a[0]) + Math.abs(e[1] - a[1]) + Math.abs(e[2] - a[2]) > 1e-4) { cur = [a]; out.push(cur); }
+    cur.push(b);
+  }
+  flowPolys = [];
+  for (const p of out) {
+    const cum = [0];
+    for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1], p[i][2] - p[i - 1][2]));
+    const L = cum[cum.length - 1]; if (L < 1) continue;
+    const k = Math.max(1, p.length >> 1), a = p[k - 1], b = p[k], E = field((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    flowPolys.push({ p, cum, L, sg: E[0] * (b[0] - a[0]) + E[1] * (b[1] - a[1]) + E[2] * (b[2] - a[2]) < 0 ? -1 : 1 });
+  }
+  return flowPolys;
+}
+function drawFlow(t, speed = 5) {
+  let n = 0;
+  if (lines.visible) {
+    const P = polys(), sp = Math.max(2.4, P.reduce((a, o) => a + o.L, 0) / MAXF), off = (t * speed) % sp;
+    for (const o of P) for (let s = off; s < o.L && n < MAXF; s += sp) {
+      const w = o.sg > 0 ? s : o.L - s; let lo = 0, hi = o.cum.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (o.cum[m] <= w) lo = m; else hi = m; }
+      const a = o.p[lo], b = o.p[hi], f = (w - o.cum[lo]) / (o.cum[hi] - o.cum[lo] || 1);
+      tmpM.makeScale(.16, .16, .16).setPosition(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); flowDots.setMatrixAt(n++, tmpM);
+    }
+  }
+  flowDots.count = n; flowDots.instanceMatrix.needsUpdate = true;
+}
+const ramp = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
+const ease = u => u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const late = (f, k, spread = .3) => ease(ramp(f, spread * rnd(k), spread * rnd(k) + 1 - spread));   // jedes Teilchen etwas versetzt
+let film = null;
+const filmU = () => film ? Math.min(anim.t / film.T, 1) : 0;
+function setFilm(k) {
+  const was = film; film = k ? { k, ...FILMS[k] } : null;
+  filmArrows.forEach(a => { a.visible = false; }); dots.count = sticks.count = flowDots.count = 0;
+  if (film) {
+    anim.move = false; anim.loop = true;
+    if (film.init) film.init();
+    if (world === 'cap') capChanged();
+    animDirty(); if (film.step) film.step(0); play(true);
+  } else if (was) anim.loop = false;
+  syncAnim();
+}
+function filmFrame() {
+  nd = ns = 0; filmArrows.forEach(a => { a.visible = false; });
+  if (!land) film.draw(filmU(), anim.t); else flowDots.count = 0;
+  dots.count = nd; sticks.count = ns;
+  dots.instanceMatrix.needsUpdate = sticks.instanceMatrix.needsUpdate = true;
+  if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+  if (sticks.instanceColor) sticks.instanceColor.needsUpdate = true;
+}
+// Ladung als Punkte auf den Innenseiten der Platten
+function plateDots(n = 10) {
+  const g = CAP.plate, h = g.a / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const y = -g.a / 2 + (i + .5) * h, z = -g.a / 2 + (j + .5) * h;
+    dot([-g.d / 2 + .05, y, z], .26, PLUS); dot([g.d / 2 - .05, y, z], .26, MINUS);
+  }
+}
+const FILMS = {
+  // 1.9: Die Hülle wächst. In der Wolke steigt Q_ein, außerhalb bleibt der Fluss gleich.
+  flux: {
+    T: 11,
+    init() { gauss.position.set(0, 0, 0); $('gr').step = 'any'; },
+    step(u) { $('gr').value = 1.5 + 14 * ease(ramp(u, .04, .85)); if (gauss.visible) updateGauss(); },
+    draw(u, t) { drawFlow(t); },
+    say() {
+      const R = +$('gr').value, cl = charges.find(c => c.R > 0), pt = charges.some(c => !c.R && Math.hypot(c.x, c.y, c.z) < R);
+      const what = cl && R < cl.R ? 'Hülle noch in der Wolke: Q_ein wächst mit r³, der Fluss mit' : pt ? 'Die Hülle schließt jetzt auch die −1 nC ein: Q_ein und Fluss sinken' : 'Hülle um die ganze Wolke: Der Fluss bleibt gleich, obwohl die Hülle wächst';
+      return `${what}. r = ${R.toFixed(1)} cm · Q_ein = ${si(lastG.q, 'C')} · ∮D·dA = ${si(lastG.flux, 'C')}`;
+    },
+  },
+  // 1.10: Quader-Hülle wandert über die +Platte hinaus und dann über beide Platten
+  sheet: {
+    T: 11,
+    init() { $('gr').step = 'any'; },
+    step(u) { $('gr').value = .5 + (CAP.plate.d + 2.4) * ease(ramp(u, .04, .85)); if (capGauss.visible) updateCapGauss(); },
+    draw(u, t) { if (K.type !== 'plate') return; plateDots(); drawFlow(t); },
+    say() {
+      if (K.type !== 'plate') return 'Dieser Film zeigt den Plattenkondensator';
+      return +$('gr').value < CAP.plate.d ? `Hülle um die +Platte: Fluss = Q = ${si(K.Q, 'C')}. Im Spalt ist D = σ = Q/A, hinter der Platte 0` : 'Hülle um beide Platten: +Q und −Q heben sich auf, der Fluss ist 0';
+    },
+  },
+  // 1.11: Überschussladung wandert an die Oberfläche der Innenkugel
+  surface: {
+    T: 9,
+    draw(u, t) {
+      if (K.type !== 'sph') return;
+      const g = CAP.sph, f = ramp(u, .05, .6), grow = ramp(u, .3, .62);
+      fib(110, .4).forEach((d, i) => {
+        const s = [rnd(i) * 2 - 1, rnd(i + 50) * 2 - 1, rnd(i + 99) * 2 - 1], r0 = g.ri * .8 * Math.cbrt(rnd(i + 7)) / (Math.hypot(...s) || 1), e = late(f, i);
+        dot(s.map((v, k) => v * r0 + (d[k] * (g.ri + .1) - v * r0) * e), .17, PLUS);
+        if (grow > 0) dot(d.map(v => v * (g.ra - .12)), .2 * grow, MINUS);
+      });
+      if (u > .55) drawFlow(t); else flowDots.count = 0;
+    },
+    say(u) { return u < .6 ? 'Die Überschussladung stößt sich ab und wandert an die Oberfläche der Innenkugel. Gegenüber sammelt sich −Q' : 'Gleichgewicht: Ladung nur auf der Oberfläche. Innen E = 0, außen steht E senkrecht mit E = σ/ε'; },
+  },
+  // 1.12: Elektronen im Metall wandern gegen E, bis innen E = 0 ist
+  influenz: {
+    T: 9, particles: true,
+    draw(u, t) {
+      const M = K.type === 'plate' && K.layers.find(L => L.metal); if (!M) return;
+      const g = CAP.plate, xl = M.lo - g.d / 2, xr = M.hi - g.d / 2, w = xr - xl, nx = 3, ny = 8, nz = 5, f = ramp(u, .12, .7);
+      let k = 0;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let m = 0; m < nz; m++, k++) {
+        const x = xl + (i + .5) * w / nx, y = -g.a / 2 + (j + .5) * g.a / ny, z = -g.a / 2 + (m + .5) * g.a / nz, e = late(f, k, .4);
+        dot([x, y, z], .2, PLUS);                                             // Atomrumpf, bleibt am Platz
+        const xt = xl + .1 + i * .14, wob = .12 * Math.sin(t * 7 + k * 1.7) * (1 - .8 * e);
+        dot([x + (xt - x) * e + wob, y + .34, z + .34], .15, MINUS);         // freies Elektron
+      }
+      const In = 1 - ease(f);                                                 // Restfeld im Metall (gelb)
+      if (In > .02) for (const y of [-g.a / 4, 0, g.a / 4]) for (const z of [-g.a / 4, 0, g.a / 4]) stick([xl + .15, y, z], [xl + .15 + (w - .3) * In, y, z], .06, 0xffd166);
+      drawFlow(t);
+    },
+    say(u) {
+      if (!(K.type === 'plate' && K.layers.some(L => L.metal))) return 'Dieser Film braucht „Metall im Spalt“ im Plattenkondensator';
+      return u < .12 ? 'Feld an: Im Metall (gelb) zieht E an den freien Elektronen (blau). Rot sind die festen Atomrümpfe'
+        : u < .7 ? 'Die Elektronen wandern gegen E zur +Platte. Rechts bleiben die positiven Rümpfe übrig, das Feld im Metall wird schwächer'
+          : 'Gleichgewicht: −σ links und +σ rechts heben das Feld im Metall auf, innen E = 0. Das Metall bleibt insgesamt neutral';
+    },
+  },
+  // 1.13: Dipole im Dielektrikum drehen sich in Feldrichtung
+  polar: {
+    T: 10, particles: true,
+    draw(u, t) {
+      if (K.type !== 'plate' || K.par) return;
+      const g = CAP.plate, f = ramp(u, .15, .75); let k = 0;
+      K.layers.filter(L => L.er > 1 && !L.metal).forEach(L => {
+        const xl = L.lo - g.d / 2, xr = L.hi - g.d / 2, nx = Math.max(2, Math.round((xr - xl) / 1.1)), ny = 7, kmax = .55 + .4 * (1 - 1 / L.er);
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let m = 0; m < ny; m++, k++) {
+          const c = [xl + (i + .5) * (xr - xl) / nx, -g.a / 2 + (j + .5) * g.a / ny, -g.a / 2 + (m + .5) * g.a / ny];
+          const a = late(f, k) * kmax, r = [rnd(k) - .5, rnd(k + 40) - .5, rnd(k + 80) - .5], rl = Math.hypot(...r) || 1;
+          const th = .25 * Math.sin(t * 3 + k) * (1 - a);                       // Wärmebewegung
+          const d = [r[0] / rl * (1 - a) + a, r[1] / rl * (1 - a) + th, r[2] / rl * (1 - a)], dl = Math.hypot(...d) || 1;
+          const h = d.map(v => v / dl * .4), pP = c.map((v, q) => v + h[q]), pM = c.map((v, q) => v - h[q]);
+          stick(pM, pP, .05, 0x9aa4b8); dot(pP, .17, PLUS); dot(pM, .17, MINUS);
+        }
+      });
+      drawFlow(t);
+    },
+    say(u) {
+      if (K.type !== 'plate' || K.par) return 'Dieser Film zeigt den Plattenkondensator mit Schichten';
+      return u < .15 ? 'Ohne Feld zeigen die Dipole in zufällige Richtungen: P = 0'
+        : u < .75 ? 'Das Feld dreht die Dipole: + zur −Platte. Je größer εr, desto stärker die Ausrichtung'
+          : 'Innen heben sich + und − auf. Am Rand bleibt gebundene Ladung: blau zur +Platte, rot gegenüber, σ_geb = P';
+    },
+  },
+  // 1.14: Punkte laufen über die Grenze und zeigen den Knick
+  refract: {
+    T: 12,
+    draw(u, t) { drawFlow(t, 4); },
+    say() { return IMG.kind === 'cond' ? 'Die Punkte laufen mit E und enden senkrecht auf dem Metall' : `Die Punkte laufen mit E. An der Grenze knicken sie ab: im Raum mit dem größeren ε vom Lot weg (εr = ${fmtE(IMG.e1)} | ${fmtE(IMG.e2)})`; },
+  },
+  // 1.15: Aufladen. Q und U wachsen gemeinsam, C = Q/U bleibt.
+  charge: {
+    T: 10,
+    draw(u, t) {
+      const f = ease(ramp(u, .05, .75));
+      if (K.type === 'cyl') {
+        const g = CAP.cyl, na = 14, nl = 8, N = na * nl, n = Math.round(N * f);
+        for (let k = 0; k < n; k++) {
+          const i = (k * 37) % N, row = Math.floor(i / na), a = (i % na + .5 * (row % 2)) / na * 2 * Math.PI, y = g.l * ((row + .5) / nl - .5);
+          dot([(g.ri + .12) * Math.cos(a), y, (g.ri + .12) * Math.sin(a)], .2, PLUS); dot([(g.ra - .12) * Math.cos(a), y, (g.ra - .12) * Math.sin(a)], .24, MINUS);
+        }
+      } else if (K.type === 'plate') { const g = CAP.plate, n = Math.round(100 * f); for (let k = 0; k < n; k++) { const i = (k * 37) % 100, y = -g.a / 2 + (Math.floor(i / 10) + .5) * g.a / 10, z = -g.a / 2 + (i % 10 + .5) * g.a / 10; dot([-g.d / 2 + .05, y, z], .26, PLUS); dot([g.d / 2 - .05, y, z], .26, MINUS); } }
+      else fib(Math.round(110 * f), .4).forEach(d => { dot(d.map(v => v * (CAP.sph.ri + .1)), .17, PLUS); dot(d.map(v => v * (CAP.sph.ra - .12)), .2, MINUS); });
+      if (f > .05) drawFlow(t * (.4 + .6 * f)); else flowDots.count = 0;
+    },
+    say(u) { const f = ease(ramp(u, .05, .75)); return `Aufladen: Q = ${si(f * K.Q, 'C')}, U = ${si(f * K.U, 'V', 0)}. ` + (f > .02 ? `Q/U = ${si(K.C, 'F')} bleibt gleich: C hängt nur von Geometrie und ε ab` : 'Q und U wachsen gemeinsam'); },
+  },
+  // 1.16: Quelle abgeklemmt, Platten werden auseinander gezogen und wieder zusammengeschoben
+  pull: {
+    T: 10,
+    init() { this.d0 = CAP.plate.d; CAP.lock = true; CAP.Qlock = K.Q; syncCapUI(); },
+    step(u) {
+      if (CAP.type !== 'plate') return;
+      const d = +Math.min(20, this.d0 * (1 + .8 * Math.sin(Math.PI * u) ** 2)).toFixed(2);
+      if (Math.abs(d - CAP.plate.d) < .01) return;
+      CAP.plate.d = d; capChanged();
+      const sl = $('geo').querySelector('.sl'); if (sl) { sl.querySelector('input').value = d; sl.querySelector('b').textContent = d.toFixed(1) + ' cm'; }
+    },
+    draw(u, t) {
+      if (K.type !== 'plate') return;
+      const g = CAP.plate, y = g.a / 2 + 3.4; plateDots(); drawFlow(t);
+      arrowAt(0, [-g.d / 2 - .2, y, 0], [1, 0, 0], 2.6); arrowAt(1, [g.d / 2 + .2, y, 0], [-1, 0, 0], 2.6);
+    },
+    say(u) { return K.type !== 'plate' ? 'Dieser Film zeigt den Plattenkondensator' : `${u < .5 ? 'Auseinanderziehen' : 'Zusammenschieben'} bei festem Q: d = ${CAP.plate.d.toFixed(1)} cm, U = ${si(K.U, 'V', 0)}, W = ${si(K.W, 'J')}. Die Arbeit gegen die Anziehung (grün) steckt im Feld`; },
+  },
+  // 1.17: Das Feld zieht die Grenzfläche zum kleineren ε, die Platten ziehen sich an
+  force: {
+    T: 10,
+    init() { this.s0 = CAP.split; },
+    step(u) {
+      const s = +(this.s0 - (this.s0 - .1) * ramp(u, .08, .85) ** 2).toFixed(3);
+      if (Math.abs(s - CAP.split) < .002) return;
+      CAP.split = s; $('sp').value = s; capChanged();
+    },
+    draw(u, t) {
+      if (K.type !== 'plate' || CAP.diel !== 'series') return;
+      const g = CAP.plate, y = g.a / 2 + 3.4, m = K.layers[0].hi - g.d / 2;
+      arrowAt(0, [-g.d / 2 - .2, y, 0], [1, 0, 0], 2.4); arrowAt(1, [g.d / 2 + .2, y, 0], [-1, 0, 0], 2.4);
+      if (CAP.e1 !== CAP.e2) arrowAt(2, [m, g.a / 2 + .8, 0], [CAP.e1 < CAP.e2 ? -1 : 1, 0, 0], 1.6 + 1.6 * ramp(u, .08, .85));
+      drawFlow(t);
+    },
+    say() {
+      if (K.type !== 'plate' || CAP.diel !== 'series') return 'Dieser Film zeigt den Plattenkondensator mit zwei Schichten in Reihe';
+      const F = capForce();
+      return `Die Grenze wird zum kleineren ε gezogen (p = ${si(F.pI, 'N/m²')}): Ein flüssiges Dielektrikum würde so in den Luftspalt steigen. Die Platten ziehen sich an mit F = ${F.text}`;
+    },
+  },
+};
 
 // ---------- Maus ----------
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), dragPlane = new THREE.Plane(), hit = new THREE.Vector3(), off = new THREE.Vector3();
@@ -1782,6 +2033,7 @@ document.querySelectorAll('#rail [data-tab]').forEach(b => { b.onclick = () => {
 // ---------- Welt wechseln: freie Ladungen, Kondensator oder Spiegelladung ----------
 const GNOTE_Q = $('gNote').textContent;
 function setWorld(w) {
+  if (film) setFilm(null);
   world = w;
   $('wQ').classList.toggle('on', w === 'q'); $('wC').classList.toggle('on', w === 'cap'); $('wI').classList.toggle('on', w === 'img');
   $('qCtl').hidden = $('cCard').hidden = $('dMed').hidden = w !== 'q';
@@ -1928,35 +2180,35 @@ const CH = [
     p: 'φ ist die Energie pro Ladung an einem Ort, bezogen auf φ(∞) = 0. Hier als Höhe: + ist ein Berg, − ein Trichter. Die Spannung ist der Höhenunterschied, egal auf welchem Weg man geht.',
     f: ['\\varphi = \\frac{Q}{4\\pi\\varepsilon r},\\qquad \\vec E = -\\operatorname{grad}\\varphi', 'U_{AB} = \\varphi_A - \\varphi_B = \\int_A^B \\vec E\\cdot d\\vec s'], x: 'Höhenlandschaft aus, dann Messen → „Spannung U“: φ-Differenz und ∫E·ds stimmen überein.' },
   { g: 'Flussdichte, Leiter, Dielektrika' },
-  { n: '1.9', t: 'Elektrische Flussdichte', go: () => qScene('Ladungswolke', { mode: 'D', gauss: true, gpos: [0, 0, 0], gr: 8 }),
+  { n: '1.9', t: 'Elektrische Flussdichte', go: () => qScene('Ladungswolke', { mode: 'D', gauss: true, gpos: [0, 0, 0], gr: 8, move: false }), film: 'flux',
     p: 'D zählt nur die freie Ladung: Der Fluss durch jede geschlossene Hülle ist gleich der eingeschlossenen Ladung. D hängt nicht vom Material ab, E schon.',
     f: ['\\vec D = \\varepsilon \\vec E', '\\oint \\vec D\\cdot d\\vec A = Q_{\\text{ein}}'], x: 'Hülle ziehen und vergrößern. Labor → Medium → ε_r ändern: D und der Fluss bleiben gleich.' },
-  { n: '1.10', t: 'Feldgrößen bei Flächenladungen', go: () => cScene({ lines: 'D' }, { mode: 'D', gauss: true }),
+  { n: '1.10', t: 'Feldgrößen bei Flächenladungen', go: () => cScene({ lines: 'D' }, { mode: 'D', gauss: true }), film: 'sheet',
     p: 'Auf einer Kondensatorplatte sitzt die Ladung als Flächenladung σ. An dieser Fläche springt die Normalkomponente von D genau um σ: hinter der Platte 0, im Spalt σ. Die Tangentialkomponente von E springt nicht.',
     f: ['D_{n2} - D_{n1} = \\sigma,\\qquad E_{t1} = E_{t2}', '\\text{Platte: } D = \\sigma = \\frac{Q}{A}'], x: 'Messen → Gauß-Hülle: Die Hülle über die +Platte hinaus und dann über beide Platten schieben.' },
-  { n: '1.11', t: 'Feldstärke an leitenden Oberflächen', go: () => cScene({ type: 'sph' }, { mode: 'E' }),
+  { n: '1.11', t: 'Feldstärke an leitenden Oberflächen', go: () => cScene({ type: 'sph' }, { mode: 'E' }), film: 'surface',
     p: 'Im Leiter ist E = 0, der ganze Leiter liegt auf einem Potential. Außen steht E deshalb senkrecht auf der Oberfläche, mit E = σ/ε. Eine kleinere Innenkugel ist stärker gekrümmt: Dort ist σ und damit E größer.',
     f: ['E = \\frac{\\sigma}{\\varepsilon},\\qquad \\vec E \\perp \\text{Oberfläche},\\qquad E_{\\text{innen}} = 0'], x: 'Labor → r_i verkleinern: E an der Innenkugel steigt.' },
-  { n: '1.12', t: 'Influenz', go: () => cScene({ diel: 'metal' }),
+  { n: '1.12', t: 'Influenz', go: () => cScene({ diel: 'metal' }), film: 'influenz',
     p: 'Ein ungeladenes Metall im Feld: Seine Elektronen verschieben sich, bis innen E = 0 ist. Zur +Platte hin entsteht −σ (blau), gegenüber +σ (rot). Das Metall bleibt insgesamt neutral. Der Spalt wird effektiv kürzer, C größer.',
     f: ['\\sigma_{\\text{infl}} = \\pm D,\\qquad C = \\frac{\\varepsilon A}{d - t}'], x: 'Labor → Füllung auf „Ein Dielektrikum“ stellen und C vergleichen.',
     alt: [['Punktladung vor einer Metallwand (Spiegelladung)', () => iScene({ kind: 'cond' })]] },
-  { n: '1.13', t: 'Dielektrische Polarisation', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'E' }),
+  { n: '1.13', t: 'Dielektrische Polarisation', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'E' }), film: 'polar',
     p: 'Im Dielektrikum richten sich Dipole aus. An seiner Oberfläche bleibt gebundene Ladung übrig: blau zur +Platte, rot gegenüber. Auf ihr enden E-Linien, deshalb ist E im Dielektrikum kleiner. D-Linien laufen durch.',
     f: ['\\vec D = \\varepsilon_0 \\vec E + \\vec P,\\qquad \\vec P = \\varepsilon_0(\\varepsilon_r - 1)\\vec E', '\\sigma_{\\text{geb}} = P'], x: 'Labor → zwischen E-Linien und D-Linien umschalten.' },
-  { n: '1.14', t: 'Sprungstellen von ε', go: () => iScene({ kind: 'diel', e1: 1, e2: 4 }),
+  { n: '1.14', t: 'Sprungstellen von ε', go: () => iScene({ kind: 'diel', e1: 1, e2: 4 }), film: 'refract',
     p: 'An der Grenze zweier Dielektrika ohne freie Ladung bleiben D_n und E_t stetig. Schräg einfallende Feldlinien knicken deshalb ab: im Medium mit größerem ε vom Lot weg. Senkrecht (D gleich, E springt) und parallel zur Grenze (E gleich, D springt) gibt es keinen Knick, das zeigt der Kondensator.',
     f: ['D_{n1} = D_{n2},\\qquad E_{t1} = E_{t2}', '\\frac{\\tan\\alpha_1}{\\tan\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2}', "q' = \\frac{\\varepsilon_1 - \\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q,\\qquad q'' = \\frac{2\\varepsilon_2}{\\varepsilon_1 + \\varepsilon_2}\\,q"],
     x: 'Formeln-Tab: Maus nahe an die Grenze, α₁ und α₂ werden dort gerechnet. Labor → Bild „Ersatz Raum 1“ und „Ersatz Raum 2“. Zwischen E- und D-Linien umschalten.',
     alt: [['Kondensator mit zwei Schichten in Reihe', () => cScene({ diel: 'series', e1: 1, e2: 4, lines: 'D' }, { mode: 'E' })]] },
   { g: 'Kapazität, Energie, Kraft' },
-  { n: '1.15', t: 'Kapazitäten', go: () => cScene({ type: 'cyl' }),
+  { n: '1.15', t: 'Kapazitäten', go: () => cScene({ type: 'cyl' }), film: 'charge',
     p: 'C = Q/U hängt nur von Geometrie und ε ab. Rechenweg: Q annehmen, D mit Gauß, E = D/ε, U = ∫E ds, dann C = Q/U, wobei Q sich herauskürzt. In Reihe addieren sich die Kehrwerte, parallel die Kapazitäten.',
     f: ['\\text{Platte: } C = \\frac{\\varepsilon A}{d},\\quad \\text{Zylinder: } C = \\frac{2\\pi\\varepsilon l}{\\ln(r_a/r_i)}', '\\text{Kugel: } C = \\frac{4\\pi\\varepsilon\\, r_i r_a}{r_a - r_i}', '\\frac{1}{C} = \\sum_i \\frac{1}{C_i}\\ \\text{(Reihe)},\\qquad C = \\sum_i C_i\\ \\text{(parallel)}'], x: 'Formeln-Tab zeigt den ganzen Rechenweg mit Zahlen. Bauform im Labor wechseln.' },
-  { n: '1.16', t: 'Energie des Feldes', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'w' }),
+  { n: '1.16', t: 'Energie des Feldes', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }, { mode: 'w' }), film: 'pull',
     p: 'Die Energie steckt im Feld, mit der Dichte w = ½E·D. In Reihe ist E im Luftspalt am größten, dort sitzt die meiste Energie. Mit abgeklemmter Quelle bleibt Q fest: Wenn du die Platten auseinanderziehst, steigen U und W.',
-    f: ['W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\frac{Q^2}{2C}', 'w = \\tfrac12 \\vec E\\cdot\\vec D,\\qquad W = \\int_V w\\,dV'], x: 'Labor → „Quelle abklemmen“ an, dann d vergrößern und W beobachten.' },
-  { n: '1.17', t: 'Kräfte an Grenzflächen', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }),
+    f: ['W = \\tfrac12 C U^2 = \\tfrac12 Q U = \\frac{Q^2}{2C}', 'w = \\tfrac12 \\vec E\\cdot\\vec D,\\qquad W = \\int_V w\\,dV'], x: 'Pause, dann selbst: Labor → „Quelle abklemmen“ ist an, d mit dem Regler ändern und W beobachten.' },
+  { n: '1.17', t: 'Kräfte an Grenzflächen', go: () => cScene({ diel: 'series', e1: 1, e2: 4 }), film: 'force',
     p: 'An jeder Fläche, an der Feld endet, zieht das Feld mit dem Druck ½E·D. Die Platten ziehen sich an. An der Grenze zweier Dielektrika zeigt die Kraft ins Medium mit kleinerem ε: Ein Dielektrikum wird in den Kondensator hineingezogen.',
     f: ['p = \\tfrac12 E D,\\qquad F = \\tfrac12 E D A = \\frac{Q^2}{2\\varepsilon A}', '\\text{Grenze in Reihe: } p = \\tfrac12 D^2\\Big(\\frac{1}{\\varepsilon_1} - \\frac{1}{\\varepsilon_2}\\Big)'], x: 'Labor → U verdoppeln: F vervierfacht sich (F ∝ U²).',
     alt: [['Bildkraft: Ladung vor einer Metallwand, läuft in Schleife', () => iScene({ kind: 'cond', a: 12 }, { play: true, loop: true })]] },
@@ -1968,11 +2220,12 @@ function renderK() {
     if (c.g) { const h = document.createElement('h4'); h.textContent = c.g; box.appendChild(h); continue; }
     const b = document.createElement('button'); b.className = 'ch' + (c === chOn ? ' on' : ''); b.setAttribute('aria-expanded', c === chOn);
     b.innerHTML = '<span class="n"></span><span></span>'; b.firstChild.textContent = c.n; b.lastChild.textContent = c.t;
-    b.onclick = () => { const open = chOn !== c; chOn = open ? c : null; if (open) c.go(); renderK(); };
+    b.onclick = () => { const open = chOn !== c; chOn = open ? c : null; if (open) { c.go(); if (c.film) setFilm(c.film); } renderK(); };
     box.appendChild(b);
     if (c !== chOn) continue;
     const x = document.createElement('div'); x.className = 'chx';
     const p = document.createElement('p'); p.textContent = c.p; x.appendChild(p);
+    if (c.film) { const fm = document.createElement('p'); fm.className = 'film'; fm.textContent = '▶ Bewegte Szene läuft unten rechts in Schleife: Leertaste pausiert, ↺ startet von vorn.'; x.appendChild(fm); }
     c.f.forEach(src => { const m = document.createElement('div'); m.className = 'm'; tex(src, m); x.appendChild(m); });
     (c.alt || []).forEach(([txt, fn]) => { const b = document.createElement('button'); b.className = 'alt'; b.textContent = 'Szene: ' + txt; b.onclick = fn; x.appendChild(b); });
     const t = document.createElement('p'); t.className = 'try'; t.textContent = 'Probier: ' + c.x; x.appendChild(t);
@@ -1996,6 +2249,7 @@ function loop(now) {
   }
   if (fDirty) { renderFormulas(); fDirty = false; }
   charges.forEach(c => c.ring.lookAt(camera.position));
+  if (film) filmFrame();
   flyStep(dt); applyOffset(false); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 

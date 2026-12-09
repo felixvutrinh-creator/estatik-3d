@@ -107,6 +107,20 @@ in zwei, drei Sätzen, worauf man achten soll, dazu die Kernformeln und einen Vo
 - „Ladungen bewegen“ aus: Die Ladungen bleiben stehen, nur die Probeladungen fliegen.
 - Eine Ladung, die man verschiebt, startet nach „Zurück“ und in der Schleife an ihrem neuen Ort.
 
+**Bewegte Szenen zu den Kapiteln 1.9–1.17:** Beim Öffnen des Kapitels startet ein kurzer Film in Schleife.
+Die Leiste zeigt dazu, was gerade passiert, mit Live-Werten. Gelbe Punkte laufen mit E die Feldlinien entlang.
+- 1.9 Flussdichte: Die Gauß-Hülle wächst. In der Wolke steigen Q_ein und ∮D·dA, danach bleibt der Fluss gleich.
+- 1.10 Flächenladungen: Die Quader-Hülle wandert über die +Platte (Fluss Q) und dann über beide Platten (Fluss 0).
+- 1.11 Leiteroberfläche: Überschussladung wandert in der Innenkugel nach außen, −Q sammelt sich auf der Außenkugel.
+- 1.12 Influenz: Freie Elektronen im Metall wandern zur +Platte. Rechts bleiben positive Atomrümpfe, das
+  gelbe Restfeld im Metall verschwindet.
+- 1.13 Polarisation: Dipole im Dielektrikum drehen sich aus zufälligen Richtungen in Feldrichtung. Am Rand
+  bleibt gebundene Ladung.
+- 1.14 Sprungstellen: Punkte laufen über die Grenze und zeigen den Knick der Feldlinien.
+- 1.15 Kapazitäten: Aufladen. Q und U wachsen gemeinsam, Q/U = C bleibt.
+- 1.16 Energie: Quelle abgeklemmt, die Platten gehen auseinander und wieder zusammen. U und W steigen bei festem Q.
+- 1.17 Kräfte: Die Grenzfläche wird zum kleineren ε gezogen, die Platten ziehen sich an (grüne Pfeile).
+
 Messwerkzeuge:
 - **Spannung U:** zwei Punkte A und B setzen; φ(A) − φ(B) und ∫E·ds entlang der Geraden stimmen überein (wegunabhängig).
 - **Gauß-Hülle:** verschiebbare Kugel, ∮D·dA gegen die eingeschlossene Ladung (bei Ladungswolken über das exakte Linsenvolumen).
