@@ -107,8 +107,17 @@ in zwei, drei Sätzen, worauf man achten soll, dazu die Kernformeln und einen Vo
 - „Ladungen bewegen“ aus: Die Ladungen bleiben stehen, nur die Probeladungen fliegen.
 - Eine Ladung, die man verschiebt, startet nach „Zurück“ und in der Schleife an ihrem neuen Ort.
 
-**Bewegte Szenen zu den Kapiteln 1.9–1.17:** Beim Öffnen des Kapitels startet ein kurzer Film in Schleife.
+**Bewegte Szenen zu allen Kapiteln 1.1–1.17:** Beim Öffnen des Kapitels startet ein kurzer Film in Schleife.
 Die Leiste zeigt dazu, was gerade passiert, mit Live-Werten. Gelbe Punkte laufen mit E die Feldlinien entlang.
+Wer bei 1.1–1.3 eine Ladung zieht, Q oder R ändert oder eine Vorlage lädt, beendet den Film und hat wieder das freie Labor.
+- 1.1 Ladungen: Elektronen wandern von einem neutralen Körper zum anderen. Q₁ = −Q₂ wächst in Paketen, die Summe bleibt 0.
+- 1.2 Ladungsdichten: Die Wolke wird kleiner und größer, Q bleibt. ρ = Q/V ändert sich mit 1/R³ (feste Farbskala).
+- 1.3 Coulomb: Der Abstand wächst auf 2r₀ und zurück. F₀/F und (r/r₀)² stehen nebeneinander und stimmen überein.
+- 1.4 Feldstärke: Eine Probeladung fährt um den Dipol, der Pfeil zeigt F = qE an jedem Ort.
+- 1.5 Überlagerung: Ein Punkt wandert durchs Feld, E₁ (orange) und E₂ (violett) hängen aneinander, die Summe E ist grün.
+  In der Mitte heben sie sich auf.
+- 1.6 Darstellung: Die Ebene fährt durch den Raum, Punkte laufen auf den Feldlinien von + nach −.
+- 1.7 Potential: Auf der Höhenlandschaft läuft ein Punkt auf zwei Wegen von A nach B. ∫E·ds ist auf beiden gleich φ(A) − φ(B).
 - 1.9 Flussdichte: Die Gauß-Hülle wächst. In der Wolke steigen Q_ein und ∮D·dA, danach bleibt der Fluss gleich.
 - 1.10 Flächenladungen: Die Quader-Hülle wandert über die +Platte (Fluss Q) und dann über beide Platten (Fluss 0).
 - 1.11 Leiteroberfläche: Überschussladung wandert in der Innenkugel nach außen, −Q sammelt sich auf der Außenkugel.

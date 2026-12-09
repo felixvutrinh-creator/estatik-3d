@@ -587,8 +587,8 @@ const glowTex = (() => {
 const arrowMat = new THREE.MeshStandardMaterial({ color: 0x6dffb3, emissive: 0x1f7a4f, roughness: .5 });
 const shaftGeo = new THREE.CylinderGeometry(0.11, 0.11, 1, 10); shaftGeo.translate(0, 0.5, 0);
 const tipGeo = new THREE.ConeGeometry(0.34, 0.9, 14); tipGeo.translate(0, 0.45, 0);
-function makeArrow() {
-  const g = new THREE.Group(), shaft = new THREE.Mesh(shaftGeo, arrowMat), tip = new THREE.Mesh(tipGeo, arrowMat);
+function makeArrow(mat = arrowMat) {
+  const g = new THREE.Group(), shaft = new THREE.Mesh(shaftGeo, mat), tip = new THREE.Mesh(tipGeo, mat);
   g.add(shaft, tip); g.userData = { shaft, tip }; return g;
 }
 function setArrow(a, pos, dir, len) {
@@ -607,7 +607,7 @@ function addCharge(x, y, z, q, pin = false, R = 0) {
   charges.push(c); styleCharge(c); dirty = true; return c;
 }
 function styleCharge(c) {
-  const col = new THREE.Color(c.q > 0 ? 0xff4b55 : 0x3c8dff), r = c.R > 0 ? 0.45 : rad(c.q);
+  const col = new THREE.Color(c.q > 0 ? 0xff4b55 : c.q < 0 ? 0x3c8dff : 0x9aa4b8), r = c.R > 0 ? 0.45 : rad(c.q);
   c.mesh.material.color.copy(col); c.mesh.material.emissive = col.clone().multiplyScalar(.35);
   c.mesh.scale.setScalar(r); c.glow.material.color.copy(col); c.glow.scale.setScalar((c.R > 0 ? c.R * 1.6 : r * 5));
   c.cloud.visible = c.R > 0; c.cloud.scale.setScalar(Math.max(c.R, 0.01)); c.cloud.material.color.copy(col);
@@ -735,7 +735,7 @@ function buildSlice() {
   const y = slice.position.y, d = img.data, m = $('mode').value, cap = world === 'cap', LR = m === 'E' || m === 'D' || m === 'w' ? logRange(m) : null;
   // während sich Ladungen bewegen: nur jeden zweiten Punkt rechnen, den Rest dazwischen mitteln
   const fast = (anim.on && freeCharges()) || !!drag, st = fast ? 2 : 1;
-  rhoMax = Math.max(1e-9, ...charges.filter(c => c.R > 0).map(c => Math.abs(rhoOf(c))));
+  rhoMax = (film && film.rhoFix) || Math.max(1e-9, ...charges.filter(c => c.R > 0).map(c => Math.abs(rhoOf(c))));
   for (let j = 0; j < RES; j += st) for (let i = 0; i < RES; i += st) {
     const x = -BOUND + (i + .5) * SL / RES, z = -BOUND + (j + .5) * SL / RES, n = j * RES + i;
     if (cap) { const c = capAt(x, y, z); val[n] = !c ? NaN : m === 'phi' ? c.phi : m === 'E' ? c.E : m === 'D' ? c.D : m === 'w' ? .5 * c.E * c.D : 0; }
@@ -1669,7 +1669,8 @@ const dCol = new THREE.Color(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vec
 for (let i = 0; i < MAXD; i++) dots.setColorAt(i, dCol);
 for (let i = 0; i < MAXS; i++) sticks.setColorAt(i, dCol);
 [dots, sticks, flowDots].forEach(m => { m.count = 0; m.frustumCulled = false; scene.add(m); });
-const filmArrows = [makeArrow(), makeArrow(), makeArrow()]; filmArrows.forEach(a => { a.visible = false; scene.add(a); });
+const arrowC = col => makeArrow(new THREE.MeshStandardMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(.3), roughness: .5 }));
+const filmArrows = [makeArrow(), makeArrow(), makeArrow(), arrowC(0xffa25c), arrowC(0x9d7dff)]; filmArrows.forEach(a => { a.visible = false; scene.add(a); });
 let nd = 0, ns = 0;
 function dot(p, r, col) { if (nd >= MAXD) return; tmpM.makeScale(r, r, r).setPosition(p[0], p[1], p[2]); dots.setMatrixAt(nd, tmpM); dots.setColorAt(nd++, dCol.set(col)); }
 function stick(a, b, r, col) {
@@ -1714,6 +1715,7 @@ function drawFlow(t, speed = 5) {
   }
   flowDots.count = n; flowDots.instanceMatrix.needsUpdate = true;
 }
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', sci = v => { const e = Math.floor(Math.log10(v)); return (v / 10 ** e).toFixed(2) + '·10' + String(e).replace(/\d/g, d => SUP[d]); };
 const ramp = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
 const ease = u => u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -1721,19 +1723,22 @@ const late = (f, k, spread = .3) => ease(ramp(f, spread * rnd(k), spread * rnd(k
 let film = null;
 const filmU = () => film ? Math.min(anim.t / film.T, 1) : 0;
 function setFilm(k) {
-  const was = film; film = k ? { k, ...FILMS[k] } : null;
+  const was = film; if (was && was.cleanup) was.cleanup();
+  film = k ? { k, ...FILMS[k] } : null;
   filmArrows.forEach(a => { a.visible = false; }); dots.count = sticks.count = flowDots.count = 0;
   if (film) {
-    anim.move = false; anim.loop = true;
+    film.move0 = anim.move; anim.move = false; anim.loop = true;
     if (film.init) film.init();
     if (world === 'cap') capChanged();
     animDirty(); if (film.step) film.step(0); play(true);
-  } else if (was) anim.loop = false;
+  } else if (was) { anim.loop = false; anim.move = was.move0; play(false); }
   syncAnim();
 }
+// Eingriff in eine Szene mit freien Ladungen: Ein Film, der die Ladungen selbst steuert, endet dann.
+function userEdit(all) { if (film && world === 'q' && (all || film.drives)) setFilm(null); animDirty(); }
 function filmFrame() {
   nd = ns = 0; filmArrows.forEach(a => { a.visible = false; });
-  if (!land) film.draw(filmU(), anim.t); else flowDots.count = 0;
+  if (!land || film.land) film.draw(filmU(), anim.t); if (land) flowDots.count = 0;
   dots.count = nd; sticks.count = ns;
   dots.instanceMatrix.needsUpdate = sticks.instanceMatrix.needsUpdate = true;
   if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
@@ -1748,6 +1753,155 @@ function plateDots(n = 10) {
   }
 }
 const FILMS = {
+  // 1.1: Ladungstrennung. Elektronen wandern von einem neutralen Körper zum anderen, die Summe bleibt 0.
+  separate: {
+    T: 10, drives: true, N: 8,
+    init() { this.c1 = charges.find(c => c.q > 0); this.c2 = charges.find(c => c.q < 0); this.Q = this.c1 ? this.c1.q : 0; this.n = -1; },
+    t0(k) { return .06 + k * .075; },
+    step(u) {
+      const { c1, c2 } = this; if (!c1 || !c2) return;
+      let n = 0; for (let k = 0; k < this.N; k++) if (u >= this.t0(k) + .12) n++;
+      if (n === this.n) return;
+      this.n = n; c1.q = n * this.Q / this.N; c2.q = -c1.q; styleCharge(c1); styleCharge(c2); dirty = true;
+    },
+    draw(u, t) {
+      const { c1, c2 } = this; if (!c1 || !c2) return;
+      for (let k = 0; k < this.N; k++) {
+        const f = (u - this.t0(k)) / .12; if (f <= 0 || f >= 1) continue;
+        dot([c1.x + (c2.x - c1.x) * f, c1.y + (c2.y - c1.y) * f + 3.5 * Math.sin(Math.PI * f), c1.z + (c2.z - c1.z) * f], .32, MINUS);
+      }
+      drawFlow(t);
+    },
+    say(u) {
+      const { c1 } = this; if (!c1 || !charges.includes(c1)) return '';
+      const q = c1.q, e = q * 1e-9 / 1.602e-19, pk = this.Q / this.N * 1e-9 / 1.602e-19;
+      if (u < this.t0(0)) return 'Zwei neutrale Körper: Jeder trägt gleich viel + wie −, also Q = 0. Gleich wandern Elektronen (blau) von links nach rechts';
+      if (this.n < this.N) return `Ladungstrennung: Q₁ = +${si(q * 1e-9, 'C')}, Q₂ = −${si(q * 1e-9, 'C')}. Zusammen bleibt Q = 0. Jeder blaue Punkt steht für ${sci(pk)} Elektronen`;
+      return `Q₁ = +${si(q * 1e-9, 'C')} = ${sci(e)}·e: Ladung kommt nur in Vielfachen von e vor. Die getrennten Ladungen ziehen sich an (grüne Pfeile)`;
+    },
+  },
+  // 1.2: Die Wolke atmet. Gleiche Ladung, anderes Volumen: ρ = Q/V ändert sich mit 1/R³.
+  density: {
+    T: 10, drives: true,
+    init() {
+      this.c = charges.find(c => c.R > 0); if (!this.c) return;
+      this.R0 = this.c.R; this.rhoFix = Math.abs(this.c.q) * 1e-9 / (4 / 3 * Math.PI * (this.R0 * .65 * .01) ** 3);
+      this.pts = fib(160, 1.1).map((d, i) => d.map(v => v * Math.cbrt(rnd(i + 5))));
+    },
+    step(u) { const c = this.c; if (!c || !charges.includes(c)) return; c.R = this.R0 * (1 + .35 * Math.sin(2 * Math.PI * u)); styleCharge(c); if (slice.visible) buildSlice(); },
+    draw() { const c = this.c; if (!c || !charges.includes(c)) return; this.pts.forEach(p => dot([c.x + p[0] * c.R, c.y + p[1] * c.R, c.z + p[2] * c.R], .14, c.q > 0 ? PLUS : MINUS)); },
+    say() {
+      const c = this.c; if (!c || !charges.includes(c)) return '';
+      const V = 4 / 3 * Math.PI * c.R ** 3, rho = c.q * 1e-9 / (V * 1e-6);
+      return `R = ${c.R.toFixed(1)} cm, Q = ${si(c.q * 1e-9, 'C')} bleibt. V = ${V.toFixed(0)} cm³, ρ = Q/V = ${si(rho, 'C/m³')}. ` + (c.R < this.R0 ? 'Gleich viele Punkte, dichter gepackt: ρ steigt' : 'Gleich viele Punkte, weiter verteilt: ρ sinkt');
+    },
+  },
+  // 1.3: Der Abstand wächst auf 2r₀ und zurück. Die Zahlen zeigen F ∝ 1/r².
+  coulomb: {
+    T: 10, drives: true,
+    init() {
+      const a = charges[0], b = charges[1]; if (!a || !b) return;
+      this.c1 = Math.abs(a.q) >= Math.abs(b.q) ? a : b; this.c2 = this.c1 === a ? b : a;
+      const d = [this.c2.x - this.c1.x, this.c2.y - this.c1.y, this.c2.z - this.c1.z]; this.r0 = Math.hypot(...d); this.dir = d.map(v => v / this.r0);
+      this.F0 = Math.hypot(...forceOn(this.c2)[1]);
+    },
+    step(u) {
+      const { c1, c2 } = this; if (!c1 || !charges.includes(c2)) return;
+      const r = this.r0 * (1 + ease(1 - Math.abs(2 * u - 1)));
+      c2.x = c1.x + this.dir[0] * r; c2.y = c1.y + this.dir[1] * r; c2.z = c1.z + this.dir[2] * r; dirty = true;
+    },
+    draw(u, t) { drawFlow(t); },
+    say() {
+      const { c1, c2 } = this; if (!c1 || !charges.includes(c2)) return '';
+      const r = Math.hypot(c2.x - c1.x, c2.y - c1.y, c2.z - c1.z), k = r / this.r0, F = Math.hypot(...forceOn(c2)[1]);
+      return `r = ${r.toFixed(1)} cm = ${k.toFixed(2)}·r₀ → |F| = ${si(F, 'N')} = F₀/${(this.F0 / F).toFixed(2)}, und (r/r₀)² = ${(k * k).toFixed(2)}. ` + (k > 1.97 ? 'Doppelter Abstand: ein Viertel der Kraft. ' : '') + 'Beide Pfeile gleich lang: actio = reactio';
+    },
+  },
+  // 1.4: Eine Probeladung fährt um den Dipol. Der Pfeil zeigt F = qE an jedem Ort.
+  probe: {
+    T: 12,
+    at(u) { return [11 * Math.cos(2 * Math.PI * u), 0, 7 * Math.sin(2 * Math.PI * u)]; },
+    draw(u) {
+      const P = this.at(u), E = field(...P), m = Math.hypot(...E);
+      for (let k = 1; k <= 30; k++) dot(this.at(u - k * .006), .1 * (1 - k / 34), 0xffd166);
+      dot(P, .42, 0xffd166);
+      if (m > 0) arrowAt(0, P, E, Math.min(7, 1.1 + m / 1800));
+    },
+    say(u) {
+      const E = Math.hypot(...field(...this.at(u)));
+      return `Probeladung q = +1 nC: F = ${si(E * 1e-9, 'N')} → E = F/q = ${si(E, 'V/m')}. Der grüne Pfeil zeigt, wohin eine positive Ladung hier gezogen wird`;
+    },
+  },
+  // 1.5: Ein Punkt wandert durchs Feld. E₁ und E₂ werden aneinandergehängt, die Summe ist E.
+  superpos: {
+    T: 14,
+    init() { this.vf = $('vForce').checked; $('vForce').checked = false; dirty = true; },
+    cleanup() { $('vForce').checked = this.vf; dirty = true; },
+    geo(u) {
+      if (charges.length !== 2) return null;
+      const [a, b] = charges, M = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2], d = [b.x - a.x, 0, b.z - a.z], L = Math.hypot(...d) || 1, s = L / 2;
+      const ex = d.map(v => v / L), ez = [-ex[2], 0, ex[0]], th = 2 * Math.PI * u;
+      const P = M.map((v, k) => v + ex[k] * .6 * s * Math.sin(th) + ez[k] * 1.3 * s * Math.sin(2 * th) + (k === 1 ? .4 : 0));
+      return { P, E1: field(...P, b), E2: field(...P, a), Eref: KE * Math.max(Math.abs(a.q), Math.abs(b.q)) / (s * s) / EPSR };
+    },
+    draw(u) {
+      const G = this.geo(u); if (!G) return;
+      const { P, E1, E2 } = G, E = E1.map((v, k) => v + E2[k]), sc0 = 7 / G.Eref;
+      const l1 = Math.hypot(...E1) * sc0, l2 = Math.hypot(...E2) * sc0, l = Math.hypot(...E) * sc0, sc = sc0 * Math.min(1, 13 / Math.max(l1, l2, l, 1e-9));
+      for (let k = 1; k <= 30; k++) { const Q = this.geo(u - k * .005); if (Q) dot(Q.P, .1 * (1 - k / 34), 0xe8ecf4); }
+      dot(P, .32, 0xe8ecf4);
+      const T1 = P.map((v, k) => v + E1[k] * sc);
+      if (l1 * sc / sc0 > .35) arrowAt(3, P, E1, Math.hypot(...E1) * sc);
+      if (l2 * sc / sc0 > .35) arrowAt(4, T1, E2, Math.hypot(...E2) * sc);
+      if (l * sc / sc0 > .35) arrowAt(0, P, E, Math.hypot(...E) * sc);
+    },
+    say(u) {
+      const G = this.geo(u); if (!G) return 'Dieser Film braucht genau zwei Ladungen';
+      const e1 = Math.hypot(...G.E1), e2 = Math.hypot(...G.E2), e = Math.hypot(...G.E1.map((v, k) => v + G.E2[k]));
+      return `E₁ (orange) = ${si(e1, 'V/m')}, daran gehängt E₂ (violett) = ${si(e2, 'V/m')}. Summe E (grün) = ${si(e, 'V/m')}` + (e < .08 * Math.max(e1, e2) ? '. Hier heben sie sich auf: E ≈ 0' : '');
+    },
+  },
+  // 1.6: Die Ebene fährt durch den Raum. Punkte laufen auf den Feldlinien von + nach −.
+  sweep: {
+    T: 12,
+    setH(h) { slice.position.y = h; $('h').value = h; $('hv').textContent = h.toFixed(1) + ' cm'; if (slice.visible) buildSlice(); },
+    step(u) { this.setH(+(8 * Math.sin(2 * Math.PI * u)).toFixed(2)); },
+    cleanup() { $('h').value = 0; $('h').oninput(); },
+    draw(u, t) { drawFlow(t); },
+    say() { return `Ebene bei y = ${slice.position.y.toFixed(1)} cm. Die hellen Äquipotentiallinien stehen überall senkrecht auf den Feldlinien. Die Punkte laufen von + nach −, wo Linien dicht liegen, ist |E| groß`; },
+  },
+  // 1.7: Zwei Wege von A nach B über die Potentiallandschaft. ∫E·ds ist auf beiden gleich.
+  path: {
+    T: 14, land: true,
+    A: [-5, 0, 3.5], B: [5, 0, 3.5], N: 240,
+    pt(w, s) { const { A, B } = this; return [A[0] + (B[0] - A[0]) * s, 0, A[2] + (B[2] - A[2]) * s + (w ? 9 * Math.sin(Math.PI * s) : 0)]; },
+    integ(w, s) {   // ∫ E·ds in V vom Start bis zum Anteil s des Weges, Mittelpunktsregel
+      let I = 0; const n = Math.max(1, Math.round(this.N * s));
+      for (let k = 0; k < n; k++) {
+        const a = this.pt(w, s * k / n), b = this.pt(w, s * (k + 1) / n), E = field((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2);
+        I += (E[0] * (b[0] - a[0]) + E[2] * (b[2] - a[2])) * .01;
+      }
+      return I;
+    },
+    hgt(p) { return slice.position.y + heightOf(potential(p[0], slice.position.y, p[2])) + .3; },
+    prog(u) { return [ease(ramp(u, .03, .45)), ease(ramp(u, .52, .94))]; },
+    draw(u) {
+      const [s1, s2] = this.prog(u), on = (p, h) => [p[0], h === undefined ? this.hgt(p) : h, p[2]];
+      [[0, s1, 0xffd166], [1, s2, 0x8fbcff]].forEach(([w, s, col]) => {
+        for (let k = 0; k <= 60; k++) { const f = k / 60, p = this.pt(w, f); dot(on(p), f <= s ? .14 : .07, f <= s ? col : 0x5b6478); }
+      });
+      const cur = u < .5 ? this.pt(0, s1) : this.pt(1, s2); dot(on(cur), .45, 0xffffff);
+      pinA.visible = pinB.visible = true; pinA.position.set(...on(this.A)); pinB.position.set(...on(this.B));
+    },
+    cleanup() { resetU(); },
+    say(u) {
+      const [s1, s2] = this.prog(u), fA = potential(...this.A), fB = potential(...this.B);
+      if (u < .5) return `Weg 1 (gelb, gerade) von A nach B: ∫E·ds bis hier = ${si(this.integ(0, s1), 'V')}`;
+      const I1 = this.integ(0, 1), I2 = this.integ(1, s2);
+      return u < .94 ? `Weg 1 ergab ${si(I1, 'V')}. Weg 2 (blau, Umweg): ∫E·ds bis hier = ${si(I2, 'V')}`
+        : `Beide Wege: ∫E·ds = ${si(I2, 'V')} = φ(A) − φ(B) = ${si(fA - fB, 'V')}. Die Spannung hängt nicht vom Weg ab, nur vom Höhenunterschied`;
+    },
+  },
   // 1.9: Die Hülle wächst. In der Wolke steigt Q_ein, außerhalb bleibt der Fluss gleich.
   flux: {
     T: 11,
@@ -1908,6 +2062,7 @@ function setPtr(e) { const r = renderer.domElement.getBoundingClientRect(); ptr.
 // Punkt auf der (evtl. verformten) Ebene -> echter Ort in der Schnittebene
 const realPt = p => new THREE.Vector3(p.x, slice.position.y, p.z);
 function startDrag(obj, pos, e) {
+  if (film && film.drives && world === 'q' && obj !== 'gauss') setFilm(null);
   drag = obj; controls.enabled = false;
   // In der Landschaft nur waagrecht verschieben, sonst parallel zum Bildschirm
   dragPlane.setFromNormalAndCoplanarPoint(land ? UP.clone() : camera.getWorldDirection(tmpV).clone(), pos);
@@ -1965,7 +2120,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 renderer.domElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && world === 'q') { removeCharge(selected); animDirty(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && world === 'q') { removeCharge(selected); userEdit(true); }
   if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); play(!anim.on); }
   if (e.key === 'r' || e.key === 'R') animReset(false);
   if (e.key === '1' || e.key === '2' || e.key === '3') { if (e.target.tagName !== 'INPUT' || e.target.type === 'range' || e.target.type === 'checkbox') { if (e.target.closest?.('#views')) e.target.blur(); goView(['3d', 'top', 'side'][+e.key - 1]); } }
@@ -1983,14 +2138,14 @@ const presets = {
   'Tetraeder': () => { addCharge(0, 0, 0, 3, true); const s = 7; [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].forEach(v => addCharge(v[0] * s, v[1] * s, v[2] * s, -0.5)); },
 };
 $('presets').innerHTML = Object.keys(presets).map(n => `<button data-p="${n}">${n}</button>`).join('');
-$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); animDirty(); resetU(); });
+$('presets').addEventListener('click', e => { const n = e.target.dataset.p; if (!n) return; clearAll(); presets[n](); select(null); userEdit(true); resetU(); });
 let addN = 0;
-const addAt = (q, R = 0) => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q, false, R)); animDirty(); };
+const addAt = (q, R = 0) => { const a = addN++ * 2.1; select(addCharge(Math.cos(a) * 9, 3 * Math.sin(a * 1.3), Math.sin(a) * 9, q, false, R)); userEdit(true); };
 $('addP').onclick = () => addAt(1); $('addM').onclick = () => addAt(-1); $('addC').onclick = () => addAt(2, 4);
-$('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); animDirty(); dirty = true; };
-$('R').oninput = e => { if (!selected) return; selected.R = +e.target.value; styleCharge(selected); animDirty(); dirty = true; };
+$('q').oninput = e => { if (!selected) return; let v = +e.target.value; if (v === 0) v = selected.q > 0 ? -0.5 : 0.5; e.target.value = v; selected.q = v; styleCharge(selected); userEdit(false); dirty = true; };
+$('R').oninput = e => { if (!selected) return; selected.R = +e.target.value; styleCharge(selected); userEdit(false); dirty = true; };
 $('pin').onchange = e => { if (selected) { selected.pin = e.target.checked; selected.vx = selected.vy = selected.vz = 0; } };
-$('del').onclick = () => { if (selected) { removeCharge(selected); animDirty(); } };
+$('del').onclick = () => { if (selected) { removeCharge(selected); userEdit(true); } };
 function setTool(t) {
   tool = t;
   $('uBtn').classList.toggle('on', t === 'u');
@@ -2158,25 +2313,25 @@ function cScene(c, v = {}) {
 }
 const CH = [
   { g: 'Ladung, Feld, Potential' },
-  { n: '1.1', t: 'Elektrische Ladungen', go: () => qScene('Dipol'),
+  { n: '1.1', t: 'Elektrische Ladungen', go: () => qScene('Dipol'), film: 'separate',
     p: 'Ladung gibt es positiv und negativ, immer als Vielfaches der Elementarladung e, und sie bleibt erhalten. Gleichnamige Ladungen stoßen sich ab, ungleichnamige ziehen sich an. Die grünen Pfeile zeigen die Kraft.',
-    f: ['Q = n\\cdot e,\\qquad e = 1.602\\cdot 10^{-19}\\,\\text{C}'], x: 'Unten rechts ▶ Start: Die Ladungen ziehen sich an. ↺ setzt zurück, ⟳ Schleife wiederholt den Ablauf.' },
-  { n: '1.2', t: 'Ladungsdichten', go: () => qScene('Ladungswolke', { mode: 'rho' }),
+    f: ['Q = n\\cdot e,\\qquad e = 1.602\\cdot 10^{-19}\\,\\text{C}'], x: 'Selbst: eine Ladung ziehen beendet den Film, dann ▶ Start: Die Ladungen ziehen sich an.' },
+  { n: '1.2', t: 'Ladungsdichten', go: () => qScene('Ladungswolke', { mode: 'rho' }), film: 'density',
     p: 'Verteilte Ladung beschreibt man über Dichten: pro Volumen ρ, pro Fläche σ, pro Länge λ. Die Wolke hat ein konstantes ρ, die Ebene zeigt es. σ sitzt auf Kondensatorplatten (1.10), λ auf dem Innenleiter eines Zylinders (1.15).',
-    f: ['\\rho = \\frac{dQ}{dV},\\quad \\sigma = \\frac{dQ}{dA},\\quad \\lambda = \\frac{dQ}{dl}', 'Q = \\int_V \\rho\\,dV'], x: 'Wolke anklicken und R ändern: Q bleibt, ρ = Q/V ändert sich.' },
-  { n: '1.3', t: 'Coulombsches Gesetz', go: () => qScene('Ungleich stark'),
+    f: ['\\rho = \\frac{dQ}{dV},\\quad \\sigma = \\frac{dQ}{dA},\\quad \\lambda = \\frac{dQ}{dl}', 'Q = \\int_V \\rho\\,dV'], x: 'Selbst: Wolke anklicken und R ändern (beendet den Film). Q bleibt, ρ = Q/V ändert sich.' },
+  { n: '1.3', t: 'Coulombsches Gesetz', go: () => qScene('Ungleich stark'), film: 'coulomb',
     p: 'Die Kraft zwischen zwei Punktladungen wächst mit beiden Ladungen und fällt mit 1/r². Beide Kraftpfeile sind gleich lang, obwohl die Ladungen verschieden groß sind: actio = reactio.',
-    f: ['F = \\frac{Q_1 Q_2}{4\\pi\\varepsilon r^2}'], x: 'Eine Ladung anklicken und wegziehen: Bei doppeltem Abstand sinkt |F| auf ein Viertel.' },
-  { n: '1.4', t: 'Elektrische Feldstärke', go: () => qScene('Dipol', { mode: 'E', grid: true, move: false }),
+    f: ['F = \\frac{Q_1 Q_2}{4\\pi\\varepsilon r^2}'], x: 'Selbst: eine Ladung wegziehen beendet den Film, dann ▶ Start: Die Ladungen ziehen sich an.' },
+  { n: '1.4', t: 'Elektrische Feldstärke', go: () => qScene('Dipol', { mode: 'E', grid: true, move: false }), film: 'probe',
     p: 'E ist die Kraft pro Probeladung: das, was eine kleine positive Ladung an diesem Ort spüren würde. Die Pfeile im Raum zeigen die Richtung, die Ebene den Betrag.',
-    f: ['\\vec E = \\frac{\\vec F}{q},\\qquad E = \\frac{Q}{4\\pi\\varepsilon r^2}'], x: 'Unten rechts „Probeladung“, dann auf die Ebene klicken: Sie startet in Richtung E. Mit ⟳ Schleife fliegt sie immer wieder.' },
-  { n: '1.5', t: 'Überlagerung von Feldern', go: () => qScene('Gleichnamig'),
+    f: ['\\vec E = \\frac{\\vec F}{q},\\qquad E = \\frac{Q}{4\\pi\\varepsilon r^2}'], x: 'Unten rechts „Probeladung“, dann auf die Ebene klicken: Sie startet in Richtung E.' },
+  { n: '1.5', t: 'Überlagerung von Feldern', go: () => qScene('Gleichnamig'), film: 'superpos',
     p: 'Jede Ladung erzeugt ihr Feld so, als wäre sie allein. An jedem Punkt addieren sich die Feldvektoren. Zwischen zwei gleichen Ladungen heben sie sich in der Mitte auf: Dort ist E = 0.',
-    f: ['\\vec E = \\sum_i \\vec E_i,\\qquad \\varphi = \\sum_i \\varphi_i'], x: 'Formeln-Tab: zeigt E₁, E₂ und die Vektorsumme am Mauspunkt. ▶ Start: Die Ladungen stoßen sich ab.' },
-  { n: '1.6', t: 'Darstellung von Feldern', go: () => qScene('Quadrupol'),
+    f: ['\\vec E = \\sum_i \\vec E_i,\\qquad \\varphi = \\sum_i \\varphi_i'], x: 'Eine Ladung verschieben: Die Pfeile rechnen mit. Formeln-Tab: E₁, E₂ und die Summe am Mauspunkt.' },
+  { n: '1.6', t: 'Darstellung von Feldern', go: () => qScene('Quadrupol'), film: 'sweep',
     p: 'Feldlinien beginnen auf + und enden auf −. Sie schneiden sich nie, ihre Dichte zeigt |E|. Die hellen Äquipotentiallinien auf der Ebene stehen überall senkrecht auf den Feldlinien.',
-    f: ['\\vec E \\perp \\text{Äquipotentialfläche}'], x: 'Labor → Ansicht: Höhe der Ebene verschieben, Feldvektoren einschalten.' },
-  { n: '1.7', t: 'Spannung und Potential', go: () => qScene('Dipol', { land: true }),
+    f: ['\\vec E \\perp \\text{Äquipotentialfläche}'], x: 'Pause, dann Labor → Ansicht: Höhe der Ebene selbst verschieben, Feldvektoren einschalten.' },
+  { n: '1.7', t: 'Spannung und Potential', go: () => qScene('Dipol', { land: true }), film: 'path',
     p: 'φ ist die Energie pro Ladung an einem Ort, bezogen auf φ(∞) = 0. Hier als Höhe: + ist ein Berg, − ein Trichter. Die Spannung ist der Höhenunterschied, egal auf welchem Weg man geht.',
     f: ['\\varphi = \\frac{Q}{4\\pi\\varepsilon r},\\qquad \\vec E = -\\operatorname{grad}\\varphi', 'U_{AB} = \\varphi_A - \\varphi_B = \\int_A^B \\vec E\\cdot d\\vec s'], x: 'Höhenlandschaft aus, dann Messen → „Spannung U“: φ-Differenz und ∫E·ds stimmen überein.' },
   { g: 'Flussdichte, Leiter, Dielektrika' },
